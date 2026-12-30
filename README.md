@@ -6,12 +6,14 @@ Browser/web research uses an optional Playwright Chromium adapter. Install Chrom
 
 ## Run locally
 
-Requirements: Node.js 22 or later and `npm install`. Cloud provider keys are optional. Browser tools require `npx playwright install chromium`.
+Requirements: Node.js 22 or later and npm. Cloud provider keys are optional. Browser tools require `npx playwright install chromium`. Platform setup instructions and first-run steps are in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ```sh
 npm run build
 npm start
 ```
+
+The CLI is also available as `node bin/orca.mjs`. Run `node bin/orca.mjs help` or see [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md). Use `node bin/orca.mjs start`/`stop` for detached daemon management, and `node bin/orca.mjs doctor` for local diagnostics.
 
 Open `http://127.0.0.1:4173` and sign in with the password in `~/.orchestra/dashboard.password`. Set `ORCHESTRA_HOME` to use another private data directory, `ORCHESTRA_DASHBOARD_PASSWORD` to provide a password directly, and `ORCHESTRA_PORT` to choose another port. API mutations require the dashboard session's CSRF token.
 

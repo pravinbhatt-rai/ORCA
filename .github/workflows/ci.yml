@@ -33,14 +33,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - name: Unit and contract tests
         run: npm run test:unit
       - name: Provider and MCP fixtures
-        run: node --test packages/daemon/test/llm.test.mjs packages/daemon/test/server.test.mjs packages/daemon/test/mcp-manager.test.mjs
+        run: node --test --test-concurrency=1 packages/daemon/test/llm.test.mjs packages/daemon/test/server.test.mjs packages/daemon/test/mcp-manager.test.mjs
       - name: Workflow and collaboration tests
-        run: node --test packages/daemon/test/workflow-engine.test.mjs packages/daemon/test/collaboration.integration.test.mjs
+        run: node --test --test-concurrency=1 packages/daemon/test/workflow-engine.test.mjs packages/daemon/test/collaboration.integration.test.mjs
       - name: Security and dashboard/browser E2E tests
-        run: node --test packages/daemon/test/core.test.mjs packages/daemon/test/runtime.test.mjs packages/daemon/test/dashboard-auth.test.mjs packages/daemon/test/dashboard-operations.integration.test.mjs packages/daemon/test/browser-automation.test.mjs packages/daemon/test/browser-dashboard.integration.test.mjs
+        run: node --test --test-concurrency=1 packages/daemon/test/core.test.mjs packages/daemon/test/runtime.test.mjs packages/daemon/test/dashboard-auth.test.mjs packages/daemon/test/dashboard-operations.integration.test.mjs packages/daemon/test/browser-automation.test.mjs packages/daemon/test/browser-dashboard.integration.test.mjs
       - name: Full test suite
         run: npm test
       - name: Static routing benchmark

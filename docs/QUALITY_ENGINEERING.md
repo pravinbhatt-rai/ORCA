@@ -14,7 +14,7 @@ This is not a full model-quality or production-reliability certification. The ro
 | Typecheck | `npm run typecheck` | Current project typecheck maps to the build syntax checks; this project has no TypeScript compiler step. |
 | Unit and contract | `npm run test:unit` | Core policy, schemas, agents, router/planner, LLM request contracts, tools, secrets and workflow primitives. |
 | Integration and E2E | `npm run test:integration` | Daemon/server, MCP, workflow/collaboration, security APIs, browser/dashboard and persistence tests with local fixtures. |
-| Full required suite | `npm test` | All automated Node tests; provider credentials are not needed. Two opt-in tests may be skipped depending on environment. |
+| Full required suite | `npm test` | All automated Node tests, run serially to reduce browser/daemon fixture resource contention; provider credentials are not needed. Two opt-in tests may be skipped depending on environment. |
 | Dependency security | `npm audit` | Checks the lockfile dependency tree against the npm advisory database. |
 | Routing evaluation | `npm run evaluate:routing` | Runs `benchmarks/tasks.json`; zero provider calls and no task execution. Reports agent selection, tool-recall and policy-case results only. |
 | Performance baseline | `npm run benchmark` | Measures local plan construction and in-memory SQLite message/blackboard operations. Values are environment-specific baselines, not production SLOs. |

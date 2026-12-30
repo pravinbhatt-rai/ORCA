@@ -176,7 +176,7 @@ async function raceSignal(promise, signal, onAbort = () => {}) {
       new Promise((_, reject) => {
         abort = () => {
           reject(new Error("Browser operation cancelled."));
-          onAbort();
+          queueMicrotask(() => Promise.resolve(onAbort()).catch(() => {}));
         };
         signal.addEventListener("abort", abort, { once: true });
       }),
@@ -491,7 +491,7 @@ export class BrowserAutomation {
     }
     const navigationTimeout=Math.min(30000,Math.max(1000,timeout_ms));let timeoutHandle,expired=false;
     try{await Promise.race([raceSignal(page.goto(parsed.toString(),{waitUntil:"domcontentloaded",timeout:navigationTimeout+250}),scope.signal,()=>page.close().catch(()=>{})),new Promise((_,reject)=>{timeoutHandle=setTimeout(()=>{expired=true;reject(new Error(`Browser navigation timed out after ${navigationTimeout} ms.`));page.close().catch(()=>{});},navigationTimeout);})]);}
-    catch(error){if(expired)throw new Error(`Browser navigation timed out after ${navigationTimeout} ms.`);throw error;}
+    catch(error){if(scope.signal?.aborted)throw new Error('Browser operation cancelled.');if(expired)throw new Error(`Browser navigation timed out after ${navigationTimeout} ms.`);throw error;}
     finally{clearTimeout(timeoutHandle);}
     const title = await page.title().catch(() => ""),
       snapshot = await page

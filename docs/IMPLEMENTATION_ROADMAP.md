@@ -271,3 +271,17 @@ Do not mark Phase 8 complete until these P0 gates pass and the remaining P1–P3
 | Single release verification | `npm run verify` writes environment, commit, timestamp, command statuses, test skips, audit output, baseline and backlog details. | PASS for report generation. The command exits nonzero while any open implementation backlog items remain, as intended. |
 
 See [`QUALITY_ENGINEERING.md`](./QUALITY_ENGINEERING.md) for command semantics, result interpretation and the remaining reliability matrix.
+
+## Phase 10 — Production packaging and release (PARTIAL)
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Install/setup | `scripts/setup-macos.sh`, `setup-linux.sh`, `setup-windows.ps1`, Node 22 preflight | PARTIAL: macOS preflight was run here; Linux and Windows target-host setup/runtime are unverified. |
+| First-run | Manual local-model and dashboard sequence in `docs/INSTALLATION.md` | PARTIAL: no interactive onboarding wizard; Ollama/model and MCP connectivity are environment-dependent. |
+| CLI | `bin/orca.mjs`, `docs/CLI_REFERENCE.md`, `packages/daemon/test/cli.test.mjs` | PARTIAL: lifecycle/status/doctor and DB check/backup/restore have fixtures; authenticated provider/model/MCP/run operations need complete E2E coverage. |
+| DB backup/restore | `orca db backup/restore/check`; `VACUUM INTO`, staged integrity check, prior DB/sidecars preserved | PARTIAL: deterministic local fixture passes; no cross-platform or production-shaped upgrade/restore matrix and no automatic pre-migration backup. |
+| CI/release verification | `.github/workflows/ci.yml`; `npm run verify` outputs `docs/VERIFICATION_REPORT.md` | PARTIAL: CI config exists; backlog gate remains red by design while requirements are open. |
+| Observability | Existing local structured error audit/log and run history; CLI log tail | PARTIAL: no complete metrics endpoint or opt-in telemetry/support bundle. |
+| Release artifacts/demos | `docs/RELEASE.md`, `docs/EXAMPLES.md`, `docs/PHASE10_ENGINEERING_REPORT.md` | OPEN: no signed/published installer, release tag, upgrade package, rollback artifact, or demo recordings. |
+
+Phase 10 must remain partial until target-OS installs and demos are actually run and a release artifact is verified. See [`PHASE10_ENGINEERING_REPORT.md`](./PHASE10_ENGINEERING_REPORT.md).

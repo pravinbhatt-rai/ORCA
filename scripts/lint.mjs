@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const roots = ['packages/daemon/src', 'packages/daemon/test', 'packages/dashboard/public', 'scripts'];
+const roots = ['bin', 'packages/daemon/src', 'packages/daemon/test', 'packages/dashboard/public', 'scripts'];
 const files = [];
 function collect(directory) {
   for (const name of readdirSync(directory)) {
