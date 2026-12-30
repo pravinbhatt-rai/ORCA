@@ -678,4 +678,27 @@ server.listen(port,'127.0.0.1',()=>{
  for(const row of select(`SELECT id FROM runs p WHERE parent_run_id IS NULL AND status IN ('planning','waiting_for_approval','paused')
    AND router_json LIKE '%"plan"%' AND NOT EXISTS(SELECT 1 FROM runtime_checkpoints c JOIN runs child ON child.id=c.run_id WHERE child.parent_run_id=p.id)`))scheduleParentRecovery(row.id);
 });
-for (const sig of ['SIGINT','SIGTERM']) process.on(sig,()=>{server.close(async()=>{await browserAutomation.close();await mcpManager.shutdown();db.close();process.exit(0);});});
+let shutdownPromise;
+async function shutdownDaemon(){
+ if(shutdownPromise)return shutdownPromise;
+ shutdownPromise=(async()=>{
+  const closing=new Promise(resolve=>server.close(resolve));
+  for(const [runId,controller] of runControllers){
+   const status=one('SELECT status FROM runs WHERE id=?',runId)?.status;
+   if(status!=='waiting_for_approval')controller.abort();
+  }
+  server.closeAllConnections?.();
+  await closing;
+  const deadline=Date.now()+5000;
+  while(Date.now()<deadline){
+   const active=[...runControllers.keys()].some(runId=>one('SELECT status FROM runs WHERE id=?',runId)?.status!=='waiting_for_approval');
+   if(!active)break;
+   await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  await browserAutomation.close();
+  await mcpManager.shutdown();
+  db.close();
+ })();
+ return shutdownPromise;
+}
+for (const sig of ['SIGINT','SIGTERM']) process.on(sig,()=>{shutdownDaemon().then(()=>process.exit(0),error=>{console.error(JSON.stringify({level:'error',code:'SHUTDOWN_FAILED',message:'Daemon shutdown cleanup failed.'}));process.exit(1);});});

@@ -1,6 +1,6 @@
-# Orchestra implementation backlog
+# ORCA implementation backlog
 
-This is the active backlog for the requirements in `BUILD_PROMPT.md`, `ADDENDUM_PROMPT.md`, the repository audit, and the user's 2026-11-19 orchestration-canvas brief. Items stay open until the backend, persistence, UI, security behavior, and acceptance test work together. The linked audit matrix tracks all 51 named feature areas and their exact acceptance tests.
+This is the detailed active backlog for `BUILD_PROMPT.md`, `ADDENDUM_PROMPT.md`, the repository audit and the orchestration-canvas brief. Items stay open until implementation and acceptance evidence work together. The canonical current status, test evidence, blockers and next actions are in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md). Historical statements below are retained as requirement context; if they conflict with current source, use the ledger and latest [VERIFICATION_REPORT.md](./VERIFICATION_REPORT.md), then correct the relevant item when new evidence exists.
 
 ## Completed in this work session
 

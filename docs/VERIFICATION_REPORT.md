@@ -1,6 +1,6 @@
 # Verification report
 
-Verification timestamp: 2026-12-30T17:30:06.098Z
+Verification timestamp: 2026-12-30T18:04:44.063Z
 
 ## Environment
 
@@ -9,9 +9,9 @@ Verification timestamp: 2026-12-30T17:30:06.098Z
 - platform: darwin
 - release: 27.3.0
 - architecture: arm64
-- git_commit: 0ae1e6b35905b83167d43f7ddf73a3f0ca34c592
+- git_commit: 7e7f296b61e415c82a871aa1de9799fef925dd56
 - git_worktree_dirty: true
-- timestamp: 2026-12-30T17:30:06.098Z
+- timestamp: 2026-12-30T18:04:44.063Z
 
 ## Results
 
@@ -43,10 +43,10 @@ Verification timestamp: 2026-12-30T17:30:06.098Z
 ## Performance baseline
 
 - Harness: local-deterministic-microbenchmark; 5000 local iterations.
-- workflow_plan_construction: 12.031 ms, 415589 ops/s (In-process buildPlan; not daemon startup or persisted workflow execution.)
-- sqlite_message_insert: 4.664 ms, 1071936 ops/s (In-memory SQLite; excludes disk contention and daemon event delivery.)
-- sqlite_message_read: 4.318 ms, 1157865 ops/s (In-memory SQLite primary-key reads.)
-- sqlite_blackboard_upsert: 6.341 ms, 788555 ops/s (In-memory SQLite repeated upsert across 100 keys.)
+- workflow_plan_construction: 11.316 ms, 441852 ops/s (In-process buildPlan; not daemon startup or persisted workflow execution.)
+- sqlite_message_insert: 4.509 ms, 1108945 ops/s (In-memory SQLite; excludes disk contention and daemon event delivery.)
+- sqlite_message_read: 3.804 ms, 1314492 ops/s (In-memory SQLite primary-key reads.)
+- sqlite_blackboard_upsert: 6.249 ms, 800080 ops/s (In-memory SQLite repeated upsert across 100 keys.)
 - Not measured: model request throughput / tokens per second.
 - Not measured: model latency / memory usage.
 - Not measured: real MCP tool execution.
@@ -144,541 +144,541 @@ TAP version 13
 # Subtest: built-in specialist profiles are distinct and satisfy the agent contract
 ok 1 - built-in specialist profiles are distinct and satisfy the agent contract
   ---
-  duration_ms: 2.235583
+  duration_ms: 2.101083
   type: 'test'
   ...
 # Subtest: agent contracts reject unsafe limits and parse persisted JSON fields
 ok 2 - agent contracts reject unsafe limits and parse persisted JSON fields
   ---
-  duration_ms: 1.184042
+  duration_ms: 1.065625
   type: 'test'
   ...
 # Subtest: routing dataset is deterministic and explicit that it does not execute a model
 ok 3 - routing dataset is deterministic and explicit that it does not execute a model
   ---
-  duration_ms: 9.518041
+  duration_ms: 8.299916
   type: 'test'
   ...
 # Subtest: browser host policy rejects loopback and non-public address classes
 ok 4 - browser host policy rejects loopback and non-public address classes
   ---
-  duration_ms: 6.351833
+  duration_ms: 6.221458
   type: 'test'
   ...
 # Subtest: browser reads controlled pages, isolates sessions, and restricts downloads
 ok 5 - browser reads controlled pages, isolates sessions, and restricts downloads
   ---
-  duration_ms: 2425.60925
+  duration_ms: 2856.733291
   type: 'test'
   ...
 # Subtest: resolver rebinding rejects a public-to-private DNS answer change
 ok 6 - resolver rebinding rejects a public-to-private DNS answer change
   ---
-  duration_ms: 0.261833
+  duration_ms: 0.292833
   type: 'test'
   ...
 # Subtest: external website research navigates, extracts and records source evidence
 ok 7 - external website research navigates, extracts and records source evidence # SKIP
   ---
-  duration_ms: 0.061042
+  duration_ms: 0.064458
   type: 'test'
   ...
 # Subtest: dashboard E2E creates browser sessions, executes tools, reviews approvals, and shows tool failures
 ok 8 - dashboard E2E creates browser sessions, executes tools, reviews approvals, and shows tool failures
   ---
-  duration_ms: 2911.665333
+  duration_ms: 2974.172292
   type: 'test'
   ...
-# (node:40013) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:58882) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: CLI help is available without credentials or daemon startup
 ok 9 - CLI help is available without credentials or daemon startup
   ---
-  duration_ms: 53.973667
+  duration_ms: 55.850625
   type: 'test'
   ...
 # Subtest: CLI starts, reports and stops the local daemon
 ok 10 - CLI starts, reports and stops the local daemon
   ---
-  duration_ms: 1948.0235
+  duration_ms: 2003.39625
   type: 'test'
   ...
 # Subtest: CLI database check, backup, and stopped-daemon restore preserve migrated data
 ok 11 - CLI database check, backup, and stopped-daemon restore preserve migrated data
   ---
-  duration_ms: 245.64225
+  duration_ms: 242.05575
   type: 'test'
   ...
 # Subtest: collaboration runtime runs three independent specialists in parallel and evaluates conditional branches
 ok 12 - collaboration runtime runs three independent specialists in parallel and evaluates conditional branches
   ---
-  duration_ms: 935.386042
+  duration_ms: 939.439458
   type: 'test'
   ...
 # Subtest: delegation tool requests approved restricted child capabilities and persists the collaboration trace
 ok 13 - delegation tool requests approved restricted child capabilities and persists the collaboration trace
   ---
-  duration_ms: 729.020042
+  duration_ms: 735.338625
   type: 'test'
   ...
 # Subtest: workflow approval rejects changed arguments and supports pause/resume
 ok 14 - workflow approval rejects changed arguments and supports pause/resume
   ---
-  duration_ms: 937.705625
+  duration_ms: 934.4475
   type: 'test'
   ...
 # Subtest: failed read-only worker is retried within its profile limit
 ok 15 - failed read-only worker is retried within its profile limit
   ---
-  duration_ms: 778.967709
+  duration_ms: 783.999
   type: 'test'
   ...
 # Subtest: cancelling a parent propagates to its active worker child
 ok 16 - cancelling a parent propagates to its active worker child
   ---
-  duration_ms: 662.640959
+  duration_ms: 665.726542
   type: 'test'
   ...
 # Subtest: delegation cycle is rejected along the persisted agent path
 ok 17 - delegation cycle is rejected along the persisted agent path
   ---
-  duration_ms: 757.336208
+  duration_ms: 763.202875
   type: 'test'
   ...
 # Subtest: shared token budget exhaustion stops orchestration with an explicit status
 ok 18 - shared token budget exhaustion stops orchestration with an explicit status
   ---
-  duration_ms: 664.585209
+  duration_ms: 668.087791
   type: 'test'
   ...
 # Subtest: redacts credentials and email addresses recursively
 ok 19 - redacts credentials and email addresses recursively
   ---
-  duration_ms: 1.216875
+  duration_ms: 1.156708
   type: 'test'
   ...
 # Subtest: policy forces approval for risky action following untrusted input
 ok 20 - policy forces approval for risky action following untrusted input
   ---
-  duration_ms: 0.600791
+  duration_ms: 0.572667
   type: 'test'
   ...
 # Subtest: typed policy matrix covers every registered tool, mode, taint state, and risk
 ok 21 - typed policy matrix covers every registered tool, mode, taint state, and risk
   ---
-  duration_ms: 1.281167
+  duration_ms: 1.193625
   type: 'test'
   ...
 # Subtest: policy configuration validates tier/tool/workspace overrides and applies them by specificity
 ok 22 - policy configuration validates tier/tool/workspace overrides and applies them by specificity
   ---
-  duration_ms: 0.982875
+  duration_ms: 1.0385
   type: 'test'
   ...
 # Subtest: policy decision covers all action permissions, immutable argument identity, taint, and autonomy modes
 ok 23 - policy decision covers all action permissions, immutable argument identity, taint, and autonomy modes
   ---
-  duration_ms: 0.6045
+  duration_ms: 0.582083
   type: 'test'
   ...
 # Subtest: approval argument hash is stable and changes with the reviewed content
 ok 24 - approval argument hash is stable and changes with the reviewed content
   ---
-  duration_ms: 0.116583
+  duration_ms: 0.128084
   type: 'test'
   ...
 # Subtest: router selects relevant agent and bounded catalog tools
 ok 25 - router selects relevant agent and bounded catalog tools
   ---
-  duration_ms: 0.564125
+  duration_ms: 0.542917
   type: 'test'
   ...
 # Subtest: untrusted content is marked at the context boundary
 ok 26 - untrusted content is marked at the context boundary
   ---
-  duration_ms: 0.117458
+  duration_ms: 0.12025
   type: 'test'
   ...
 # Subtest: dashboard API requires login and CSRF token for mutations
 ok 27 - dashboard API requires login and CSRF token for mutations
   ---
-  duration_ms: 714.562208
+  duration_ms: 714.419333
   type: 'test'
   ...
 # Subtest: generated dashboard password is stored with owner-only permissions
 ok 28 - generated dashboard password is stored with owner-only permissions
   ---
-  duration_ms: 657.51325
+  duration_ms: 655.742875
   type: 'test'
   ...
 # Subtest: dashboard pages render live records and management actions persist
 ok 29 - dashboard pages render live records and management actions persist
   ---
-  duration_ms: 2139.877458
+  duration_ms: 2218.26325
   type: 'test'
   ...
 # Subtest: typed request errors have stable status, code, request ID, and remediation
 ok 30 - typed request errors have stable status, code, request ID, and remediation
   ---
-  duration_ms: 0.909167
+  duration_ms: 0.889708
   type: 'test'
   ...
 # Subtest: internal error and cause details never escape public errors
 ok 31 - internal error and cause details never escape public errors
   ---
-  duration_ms: 0.34375
+  duration_ms: 0.320875
   type: 'test'
   ...
-# (node:40223) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:59018) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: intelligence APIs expose truthful capabilities, require lifecycle review, protect memories, and reindex embeddings by model
 ok 32 - intelligence APIs expose truthful capabilities, require lifecycle review, protect memories, and reindex embeddings by model
   ---
-  duration_ms: 833.434125
+  duration_ms: 808.701583
   type: 'test'
   ...
 # Subtest: task understanding recognizes tool needs, privacy, risk, and collaboration deterministically
 ok 33 - task understanding recognizes tool needs, privacy, risk, and collaboration deterministically
   ---
-  duration_ms: 3.0285
+  duration_ms: 3.56175
   type: 'test'
   ...
 # Subtest: BM25 ranking is deterministic and capability discovery excludes unavailable implementations
 ok 34 - BM25 ranking is deterministic and capability discovery excludes unavailable implementations
   ---
-  duration_ms: 0.649292
+  duration_ms: 0.727917
   type: 'test'
   ...
 # Subtest: hybrid routing filters missing capabilities and agent grants while reporting honest route details
 ok 35 - hybrid routing filters missing capabilities and agent grants while reporting honest route details
   ---
-  duration_ms: 2.529
+  duration_ms: 2.783458
   type: 'test'
   ...
 # Subtest: skill validation rejects unreviewed active imports and unavailable requirements
 ok 36 - skill validation rejects unreviewed active imports and unavailable requirements
   ---
-  duration_ms: 0.588541
+  duration_ms: 0.642542
   type: 'test'
   ...
 # Subtest: memory ACL, expiry, BM25 search, embedding version validation, and context budget hold
 ok 37 - memory ACL, expiry, BM25 search, embedding version validation, and context budget hold
   ---
-  duration_ms: 1.239625
+  duration_ms: 1.244375
   type: 'test'
   ...
 # Subtest: router evaluation returns reproducible classification and retrieval measures
 ok 38 - router evaluation returns reproducible classification and retrieval measures
   ---
-  duration_ms: 2.090583
+  duration_ms: 2.041875
   type: 'test'
   ...
 # Subtest: provider endpoint validation permits loopback HTTP and blocks unsafe targets
 ok 39 - provider endpoint validation permits loopback HTTP and blocks unsafe targets
   ---
-  duration_ms: 4.415292
+  duration_ms: 4.403584
   type: 'test'
   ...
 # Subtest: OpenAI-compatible adapter round-trips tools, usage, profile limits, and timeout
 ok 40 - OpenAI-compatible adapter round-trips tools, usage, profile limits, and timeout
   ---
-  duration_ms: 282.212791
+  duration_ms: 282.327125
   type: 'test'
   ...
 # Subtest: ProviderManager applies profile settings and records runtime token usage
 ok 41 - ProviderManager applies profile settings and records runtime token usage
   ---
-  duration_ms: 11.033375
+  duration_ms: 10.911
   type: 'test'
   ...
 # Subtest: native Ollama adapter discovers models, health, embeddings, streamed tools and usage
 ok 42 - native Ollama adapter discovers models, health, embeddings, streamed tools and usage
   ---
-  duration_ms: 16.697833
+  duration_ms: 17.9815
   type: 'test'
   ...
 # Subtest: OpenAI-compatible streaming normalizes chunks, tool calls and usage
 ok 43 - OpenAI-compatible streaming normalizes chunks, tool calls and usage
   ---
-  duration_ms: 4.621334
+  duration_ms: 4.908208
   type: 'test'
   ...
 # Subtest: model capability verification uses only a harmless probe and stores explicit results
 ok 44 - model capability verification uses only a harmless probe and stores explicit results
   ---
-  duration_ms: 8.557833
+  duration_ms: 7.340167
   type: 'test'
   ...
-# (node:40227) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:59097) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: MCP stdio manager imports namespaced tools and enforces trust and agent grants
 ok 45 - MCP stdio manager imports namespaced tools and enforces trust and agent grants
   ---
-  duration_ms: 430.57775
+  duration_ms: 421.047459
   type: 'test'
   ...
 # Subtest: MCP configuration rejects unsafe environment names and workspace escapes
 ok 46 - MCP configuration rejects unsafe environment names and workspace escapes
   ---
-  duration_ms: 16.782458
+  duration_ms: 16.708166
   type: 'test'
   ...
 # Subtest: Streamable HTTP MCP transport connects, authenticates from the environment, and calls imported tools
 ok 47 - Streamable HTTP MCP transport connects, authenticates from the environment, and calls imported tools
   ---
-  duration_ms: 326.139417
+  duration_ms: 329.322833
   type: 'test'
   ...
-# (node:40306) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:59101) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: schema migration upgrades the inline schema and is safe to run repeatedly
 ok 48 - schema migration upgrades the inline schema and is safe to run repeatedly
   ---
-  duration_ms: 21.540292
+  duration_ms: 21.9775
   type: 'test'
   ...
 # Subtest: clean installation creates the complete baseline through transactional migrations
 ok 49 - clean installation creates the complete baseline through transactional migrations
   ---
-  duration_ms: 32.836292
+  duration_ms: 33.068542
   type: 'test'
   ...
 # Subtest: failed migration rolls back schema changes and leaves its version unapplied
 ok 50 - failed migration rolls back schema changes and leaves its version unapplied
   ---
-  duration_ms: 3.371459
+  duration_ms: 4.148792
   type: 'test'
   ...
 # Subtest: checkpoint state is authenticated, encrypted at rest, and survives reopening
 ok 51 - checkpoint state is authenticated, encrypted at rest, and survives reopening
   ---
-  duration_ms: 8.38575
+  duration_ms: 9.219917
   type: 'test'
   ...
 # Subtest: website task plan selects only available workers and orders review after implementation
 ok 52 - website task plan selects only available workers and orders review after implementation
   ---
-  duration_ms: 1.503083
+  duration_ms: 1.730125
   type: 'test'
   ...
 # Subtest: LLM plan validation rejects invented agents and dependency cycles
 ok 53 - LLM plan validation rejects invented agents and dependency cycles
   ---
-  duration_ms: 0.568416
+  duration_ms: 0.598291
   type: 'test'
   ...
 # Subtest: planner computes dependency waves and rejects malformed or oversized dependency lists
 ok 54 - planner computes dependency waves and rejects malformed or oversized dependency lists
   ---
-  duration_ms: 0.274125
+  duration_ms: 0.291583
   type: 'test'
   ...
 # Subtest: planner falls back to available general agent without inventing IDs
 ok 55 - planner falls back to available general agent without inventing IDs
   ---
-  duration_ms: 1.029125
+  duration_ms: 1.025459
   type: 'test'
   ...
-# (node:40308) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:59103) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: agent runtime handles a scripted read-only tool call
 ok 56 - agent runtime handles a scripted read-only tool call
   ---
-  duration_ms: 12.92925
+  duration_ms: 13.808042
   type: 'test'
   ...
 # Subtest: runtime audits a typed policy decision with tool risk and execution context
 ok 57 - runtime audits a typed policy decision with tool risk and execution context
   ---
-  duration_ms: 2.9425
+  duration_ms: 2.994083
   type: 'test'
   ...
 # Subtest: runtime error events use sanitized taxonomy while model context receives the tool error
 ok 58 - runtime error events use sanitized taxonomy while model context receives the tool error
   ---
-  duration_ms: 2.738084
+  duration_ms: 2.753083
   type: 'test'
   ...
 # Subtest: agent runtime pauses writes and rejects workspace traversal
 ok 59 - agent runtime pauses writes and rejects workspace traversal
   ---
-  duration_ms: 3.553833
+  duration_ms: 3.620292
   type: 'test'
   ...
 # Subtest: shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds
 ok 60 - shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds
   ---
-  duration_ms: 17.830417
+  duration_ms: 19.035125
   type: 'test'
   ...
 # Subtest: runtime applies per-workspace policy modes and denies before requesting approval
 ok 61 - runtime applies per-workspace policy modes and denies before requesting approval
   ---
-  duration_ms: 4.260125
+  duration_ms: 3.923833
   type: 'test'
   ...
 # Subtest: an approved write resumes the same run and returns its result to the model
 ok 62 - an approved write resumes the same run and returns its result to the model
   ---
-  duration_ms: 3.107459
+  duration_ms: 2.946792
   type: 'test'
   ...
 # Subtest: an encrypted checkpoint resumes an approved tool call in a fresh runtime
 ok 63 - an encrypted checkpoint resumes an approved tool call in a fresh runtime
   ---
-  duration_ms: 38.6445
+  duration_ms: 40.815
   type: 'test'
   ...
 # Subtest: a denied checkpointed approval stays denied if the policy later changes to allow
 ok 64 - a denied checkpointed approval stays denied if the policy later changes to allow
   ---
-  duration_ms: 1.491417
+  duration_ms: 1.837625
   type: 'test'
   ...
 # Subtest: filesystem search is bounded and exact edit rejects ambiguous matches
 ok 65 - filesystem search is bounded and exact edit rejects ambiguous matches
   ---
-  duration_ms: 2.392958
+  duration_ms: 2.816167
   type: 'test'
   ...
 # Subtest: approved file edit replay recognizes the already-applied result without rewriting it
 ok 66 - approved file edit replay recognizes the already-applied result without rewriting it
   ---
-  duration_ms: 3.222459
+  duration_ms: 2.307375
   type: 'test'
   ...
 # Subtest: git inspection uses argument arrays and returns bounded workspace output
 ok 67 - git inspection uses argument arrays and returns bounded workspace output
   ---
-  duration_ms: 65.562958
+  duration_ms: 70.760083
   type: 'test'
   ...
 # Subtest: runtime returns cancelled when signal is already aborted
 ok 68 - runtime returns cancelled when signal is already aborted
   ---
-  duration_ms: 0.712958
+  duration_ms: 1.062667
   type: 'test'
   ...
 # Subtest: tainted dependency context cannot trigger an automatic write
 ok 69 - tainted dependency context cannot trigger an automatic write
   ---
-  duration_ms: 2.207791
+  duration_ms: 2.615709
   type: 'test'
   ...
 # Subtest: workers exchange scoped messages and shared blackboard values through runtime tools
 ok 70 - workers exchange scoped messages and shared blackboard values through runtime tools
   ---
-  duration_ms: 206.467541
+  duration_ms: 207.906917
   type: 'test'
   ...
 # Subtest: blackboard enforces assigned-task scope and key ACLs with provenance history
 ok 71 - blackboard enforces assigned-task scope and key ACLs with provenance history
   ---
-  duration_ms: 2.168459
+  duration_ms: 1.61475
   type: 'test'
   ...
 # Subtest: blackboard compare-and-set rejects stale versions instead of overwriting evidence
 ok 72 - blackboard compare-and-set rejects stale versions instead of overwriting evidence
   ---
-  duration_ms: 1.633709
+  duration_ms: 0.818125
   type: 'test'
   ...
 # Subtest: parallel workers share a hard token reservation budget
 ok 73 - parallel workers share a hard token reservation budget
   ---
-  duration_ms: 0.643917
+  duration_ms: 0.566709
   type: 'test'
   ...
 # Subtest: native OS credential vault stores, reads, rotates and deletes without argv secrets
 ok 74 - native OS credential vault stores, reads, rotates and deletes without argv secrets # SKIP run through npm run verify to exercise OS vault
   ---
-  duration_ms: 0.463625
+  duration_ms: 0.4725
   type: 'test'
   ...
 # Subtest: darwin secret adapter keeps credentials off process arguments and round-trips
 ok 75 - darwin secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 1.141417
+  duration_ms: 1.137958
   type: 'test'
   ...
 # Subtest: linux secret adapter keeps credentials off process arguments and round-trips
 ok 76 - linux secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 0.262916
+  duration_ms: 0.267083
   type: 'test'
   ...
 # Subtest: win32 secret adapter keeps credentials off process arguments and round-trips
 ok 77 - win32 secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 0.358833
+  duration_ms: 0.391459
   type: 'test'
   ...
 # Subtest: VS Code adapter delegates store, read, rotation and delete to SecretStorage
 ok 78 - VS Code adapter delegates store, read, rotation and delete to SecretStorage
   ---
-  duration_ms: 0.183916
+  duration_ms: 0.183708
   type: 'test'
   ...
-# (node:40360) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:59155) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: local API protects data and binds approval to exact arguments
 ok 79 - local API protects data and binds approval to exact arguments
   ---
-  duration_ms: 2712.705625
+  duration_ms: 2947.951541
   type: 'test'
   ...
 # Subtest: pending approval survives a daemon restart and resumes the same worker turn
 ok 80 - pending approval survives a daemon restart and resumes the same worker turn
   ---
-  duration_ms: 3117.373792
+  duration_ms: 3140.642
   type: 'test'
   ...
 # Subtest: built-in registry exposes validated executable schemas and truthful availability
 ok 81 - built-in registry exposes validated executable schemas and truthful availability
   ---
-  duration_ms: 1.476958
+  duration_ms: 1.425875
   type: 'test'
   ...
 # Subtest: registry validates implementation results against output schemas
 ok 82 - registry validates implementation results against output schemas
   ---
-  duration_ms: 0.957709
+  duration_ms: 1.248416
   type: 'test'
   ...
 # Subtest: registry binds execution grants to policy and exact arguments
 ok 83 - registry binds execution grants to policy and exact arguments
   ---
-  duration_ms: 0.662416
+  duration_ms: 0.74975
   type: 'test'
   ...
 # Subtest: registry execution grants are bound to the exact tool identity
 ok 84 - registry execution grants are bound to the exact tool identity
   ---
-  duration_ms: 1.013375
+  duration_ms: 0.39175
   type: 'test'
   ...
 # Subtest: workflow definition validates DAG, contracts, capability/tool grants and bounded loops
 ok 85 - workflow definition validates DAG, contracts, capability/tool grants and bounded loops
   ---
-  duration_ms: 3.188375
+  duration_ms: 3.057917
   type: 'test'
   ...
 # Subtest: workflow verification rejects agent text when explicit criteria fail
 ok 86 - workflow verification rejects agent text when explicit criteria fail
   ---
-  duration_ms: 1.393958
+  duration_ms: 1.423834
   type: 'test'
   ...
 # Subtest: workflow transitions reject duplicate and illegal terminal operations
 ok 87 - workflow transitions reject duplicate and illegal terminal operations
   ---
-  duration_ms: 0.155791
+  duration_ms: 0.170292
   type: 'test'
   ...
 # Subtest: templates mark unimplemented services unavailable instead of exposing executable claims
 ok 88 - templates mark unimplemented services unavailable instead of exposing executable claims
   ---
-  duration_ms: 0.527625
+  duration_ms: 0.561708
   type: 'test'
   ...
 1..88
@@ -689,7 +689,7 @@ ok 88 - templates mark unimplemented services unavailable instead of exposing ex
 # cancelled 0
 # skipped 2
 # todo 0
-# duration_ms 46008.177625
+# duration_ms 46870.851917
 ```
 
 ### Dependency vulnerability audit
@@ -706,7 +706,7 @@ npm notice
 npm notice 📦  orchestra-local@0.1.0
 npm notice Tarball Contents
 npm notice 541B .env.example
-npm notice 7.3kB README.md
+npm notice 7.5kB README.md
 npm notice 12.4kB bin/orca.mjs
 npm notice 2.1kB docs/API_REFERENCE.md
 npm notice 14.7kB docs/ARCHITECTURE.md
@@ -720,10 +720,11 @@ npm notice 1.5kB docs/DECISIONS.md
 npm notice 11.1kB docs/DEPENDENCY_MAP.md
 npm notice 3.1kB docs/EXAMPLES.md
 npm notice 35.2kB docs/IMPLEMENTATION_ROADMAP.md
-npm notice 21.3kB docs/IMPLEMENTATION_TODO.md
+npm notice 11.3kB docs/IMPLEMENTATION_STATUS.md
+npm notice 21.5kB docs/IMPLEMENTATION_TODO.md
 npm notice 2.8kB docs/INSTALLATION.md
 npm notice 5.4kB docs/INTELLIGENCE.md
-npm notice 9.5kB docs/KNOWN_LIMITS.md
+npm notice 5.4kB docs/KNOWN_LIMITS.md
 npm notice 423B docs/LIFECYCLE.md
 npm notice 1.4kB docs/LOCAL_MODEL_GUIDE.md
 npm notice 45.5kB docs/MASTER_TECHNICAL_AUDIT.md
@@ -731,7 +732,7 @@ npm notice 6.2kB docs/PHASE8_SECURITY_GOVERNANCE.md
 npm notice 5.5kB docs/PHASE10_ENGINEERING_REPORT.md
 npm notice 5.9kB docs/QUALITY_ENGINEERING.md
 npm notice 2.1kB docs/RELEASE.md
-npm notice 32.8kB docs/REPOSITORY_AUDIT.md
+npm notice 34.3kB docs/REPOSITORY_AUDIT.md
 npm notice 8.6kB docs/RESEARCH.md
 npm notice 791B docs/ROUTER.md
 npm notice 25.2kB docs/SECURITY_AUDIT.md
@@ -740,7 +741,7 @@ npm notice 642B docs/SKILLS.md
 npm notice 13.6kB docs/TEST_COVERAGE_AUDIT.md
 npm notice 2.1kB docs/TROUBLESHOOTING.md
 npm notice 412B docs/UPDATES.md
-npm notice 51.3kB docs/VERIFICATION_REPORT.md
+npm notice 51.4kB docs/VERIFICATION_REPORT.md
 npm notice 8.3kB docs/WORKFLOWS.md
 npm notice 2.8kB package.json
 npm notice 754B packages/daemon/skills/bundled/code-review/SKILL.md
@@ -757,7 +758,7 @@ npm notice 29.6kB packages/daemon/src/migrations.mjs
 npm notice 3.6kB packages/daemon/src/planner.mjs
 npm notice 48.0kB packages/daemon/src/runtime.mjs
 npm notice 9.6kB packages/daemon/src/secrets.mjs
-npm notice 161.1kB packages/daemon/src/server.mjs
+npm notice 162.0kB packages/daemon/src/server.mjs
 npm notice 2.0kB packages/daemon/src/skill-files.mjs
 npm notice 17.1kB packages/daemon/src/tool-registry.mjs
 npm notice 15.8kB packages/daemon/src/workflow-engine.mjs
@@ -775,11 +776,11 @@ npm notice Tarball Details
 npm notice name: orchestra-local
 npm notice version: 0.1.0
 npm notice filename: orchestra-local-0.1.0.tgz
-npm notice package size: 263.9 kB
-npm notice unpacked size: 925.8 kB
-npm notice shasum: f3c616b993142ed84ad516d50ff91d61efae88b9
-npm notice integrity: sha512-mqhMB7bjAxzB3[...]fM1Qxk/bIyjCw==
-npm notice total files: 66
+npm notice package size: 267.4 kB
+npm notice unpacked size: 935.8 kB
+npm notice shasum: b48986ef31f26d8ce9ba17bfb0dd0492045014e0
+npm notice integrity: sha512-xj4A8ZsNRo/7+[...]KmPrxyyhx8Mtw==
+npm notice total files: 67
 npm notice
 ```
 
@@ -1045,26 +1046,26 @@ npm notice
   "measured": {
     "workflow_plan_construction": {
       "operations": 5000,
-      "duration_ms": 12.031,
-      "ops_per_second": 415589,
+      "duration_ms": 11.316,
+      "ops_per_second": 441852,
       "note": "In-process buildPlan; not daemon startup or persisted workflow execution."
     },
     "sqlite_message_insert": {
       "operations": 5000,
-      "duration_ms": 4.664,
-      "ops_per_second": 1071936,
+      "duration_ms": 4.509,
+      "ops_per_second": 1108945,
       "note": "In-memory SQLite; excludes disk contention and daemon event delivery."
     },
     "sqlite_message_read": {
       "operations": 5000,
-      "duration_ms": 4.318,
-      "ops_per_second": 1157865,
+      "duration_ms": 3.804,
+      "ops_per_second": 1314492,
       "note": "In-memory SQLite primary-key reads."
     },
     "sqlite_blackboard_upsert": {
       "operations": 5000,
-      "duration_ms": 6.341,
-      "ops_per_second": 788555,
+      "duration_ms": 6.249,
+      "ops_per_second": 800080,
       "note": "In-memory SQLite repeated upsert across 100 keys."
     }
   },
@@ -1080,7 +1081,7 @@ npm notice
   "targets": null,
   "target_note": "No performance target or improvement is claimed; this is a baseline microbenchmark for the current environment."
 }
-(node:40441) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:59309) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 ```
 
@@ -1091,7 +1092,7 @@ TAP version 13
 # Subtest: native OS credential vault stores, reads, rotates and deletes without argv secrets
 ok 1 - native OS credential vault stores, reads, rotates and deletes without argv secrets
   ---
-  duration_ms: 768.1935
+  duration_ms: 656.0755
   type: 'test'
   ...
 1..1
@@ -1102,7 +1103,7 @@ ok 1 - native OS credential vault stores, reads, rotates and deletes without arg
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 840.805709
+# duration_ms 730.654208
 ```
 
 ### Implementation requirements audit

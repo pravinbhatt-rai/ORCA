@@ -45,7 +45,7 @@ npm run verify
 
 See [BUILD_PROMPT.md](BUILD_PROMPT.md) and [ADDENDUM_PROMPT.md](ADDENDUM_PROMPT.md) for the full target system. This implementation is a working foundation, not a claim that all requested integrations and scale targets are already complete.
 
-The active requirements backlog is in [docs/IMPLEMENTATION_TODO.md](docs/IMPLEMENTATION_TODO.md); the implementation audit is in [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md). The current collaboration engine, permissions, recovery behavior, and limits are documented in [docs/COLLABORATION.md](docs/COLLABORATION.md), with the ordered work plan in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+The canonical current engineering evidence is [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md). The actionable requirements remain in [docs/IMPLEMENTATION_TODO.md](docs/IMPLEMENTATION_TODO.md), with historical audit detail in [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md) and actual operating limits in [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md). The current collaboration engine, permissions and recovery behavior are documented in [docs/COLLABORATION.md](docs/COLLABORATION.md), with the ordered work plan in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## MCP and connectors
 

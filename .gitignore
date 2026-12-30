@@ -9,6 +9,7 @@ node_modules/
 docs/
 !docs/
 docs/*
+!docs/IMPLEMENTATION_STATUS.md
 !docs/PHASE8_SECURITY_GOVERNANCE.md
 !docs/QUALITY_ENGINEERING.md
 !docs/INSTALLATION.md

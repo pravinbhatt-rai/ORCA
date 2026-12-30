@@ -142,3 +142,12 @@ npm run verify
 ```
 
 The current `npm run verify` only checks JavaScript syntax and Node tests. The longer target command is a required future gate, not a claim that those scripts/packages already exist.
+# Current reconciliation (2026-12-30)
+
+The feature matrix and detailed notes below include findings from earlier audit passes. Some prose was not refreshed when later phases added implementation. The canonical current status is [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md); the generated command evidence is [VERIFICATION_REPORT.md](./VERIFICATION_REPORT.md), and the actionable open requirements remain in [IMPLEMENTATION_TODO.md](./IMPLEMENTATION_TODO.md).
+
+Confirmed corrections against current source: the schema is at migration 21 (not migration 13); the dashboard has password/session authentication and CSRF checks; provider profile, local-only setting and CLI paths exist; browser research has controlled dashboard integration tests; and the npm verifier executes more than syntax/tests. These implementations are still bounded by the open requirements listed in the canonical ledger. Historical counts and statements in older sections are not current evidence. The latest recorded full suite had 86 pass, 0 fail, 2 skip, while `npm run verify` remained nonzero because 38 backlog requirements were open (20 closed).
+
+Shutdown has a signal handler that closes HTTP, browser, MCP and SQLite resources, but does not abort active run controllers first; this is recorded as `P0-RUN-02` and remains unverified for active workers. Shell sandboxing and native secret-store support are platform-dependent and must not be generalized beyond the host evidence.
+
+## Historical audit detail
