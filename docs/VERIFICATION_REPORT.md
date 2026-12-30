@@ -1,6 +1,6 @@
 # Verification report
 
-Run date: 2026-11-19T03:02:36.719Z
+Run date: 2026-12-30T07:14:13.101Z
 
 | Check | Result |
 |---|---|
@@ -28,308 +28,314 @@ TAP version 13
 # Subtest: redacts credentials and email addresses recursively
 ok 1 - redacts credentials and email addresses recursively
   ---
-  duration_ms: 1.747
+  duration_ms: 0.646125
   type: 'test'
   ...
 # Subtest: policy forces approval for risky action following untrusted input
 ok 2 - policy forces approval for risky action following untrusted input
   ---
-  duration_ms: 0.548833
+  duration_ms: 0.168667
   type: 'test'
   ...
 # Subtest: typed policy matrix covers every registered tool, mode, taint state, and risk
 ok 3 - typed policy matrix covers every registered tool, mode, taint state, and risk
   ---
-  duration_ms: 0.621292
+  duration_ms: 0.275541
   type: 'test'
   ...
 # Subtest: policy configuration validates tier/tool/workspace overrides and applies them by specificity
 ok 4 - policy configuration validates tier/tool/workspace overrides and applies them by specificity
   ---
-  duration_ms: 1.042959
+  duration_ms: 0.47625
   type: 'test'
   ...
 # Subtest: approval argument hash is stable and changes with the reviewed content
 ok 5 - approval argument hash is stable and changes with the reviewed content
   ---
-  duration_ms: 7.827208
+  duration_ms: 2.12925
   type: 'test'
   ...
 # Subtest: router selects relevant agent and bounded catalog tools
 ok 6 - router selects relevant agent and bounded catalog tools
   ---
-  duration_ms: 1.263875
+  duration_ms: 0.699708
   type: 'test'
   ...
 # Subtest: untrusted content is marked at the context boundary
 ok 7 - untrusted content is marked at the context boundary
   ---
-  duration_ms: 0.337292
+  duration_ms: 0.156042
   type: 'test'
   ...
 # Subtest: typed request errors have stable status, code, request ID, and remediation
 ok 8 - typed request errors have stable status, code, request ID, and remediation
   ---
-  duration_ms: 1.501459
+  duration_ms: 1.331
   type: 'test'
   ...
 # Subtest: internal error and cause details never escape public errors
 ok 9 - internal error and cause details never escape public errors
   ---
-  duration_ms: 0.669959
+  duration_ms: 0.47875
   type: 'test'
   ...
 # Subtest: provider endpoint validation permits loopback HTTP and blocks unsafe targets
 ok 10 - provider endpoint validation permits loopback HTTP and blocks unsafe targets
   ---
-  duration_ms: 6.899042
+  duration_ms: 3.634708
   type: 'test'
   ...
 # Subtest: OpenAI-compatible adapter round-trips tools, usage, profile limits, and timeout
 ok 11 - OpenAI-compatible adapter round-trips tools, usage, profile limits, and timeout
   ---
-  duration_ms: 288.905209
+  duration_ms: 273.13225
   type: 'test'
   ...
 # Subtest: ProviderManager applies profile settings and records runtime token usage
 ok 12 - ProviderManager applies profile settings and records runtime token usage
   ---
-  duration_ms: 5.866958
+  duration_ms: 4.367292
   type: 'test'
   ...
-# (node:83030) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:16266) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: MCP stdio manager imports namespaced tools and enforces trust and agent grants
 ok 13 - MCP stdio manager imports namespaced tools and enforces trust and agent grants
   ---
-  duration_ms: 195.825875
+  duration_ms: 96.376791
   type: 'test'
   ...
 # Subtest: MCP configuration rejects unsafe environment names and workspace escapes
 ok 14 - MCP configuration rejects unsafe environment names and workspace escapes
   ---
-  duration_ms: 7.56625
+  duration_ms: 2.854125
   type: 'test'
   ...
-# (node:83031) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# Subtest: Streamable HTTP MCP transport connects, authenticates from the environment, and calls imported tools
+ok 15 - Streamable HTTP MCP transport connects, authenticates from the environment, and calls imported tools
+  ---
+  duration_ms: 152.964375
+  type: 'test'
+  ...
+# (node:16267) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: schema migration upgrades the inline schema and is safe to run repeatedly
-ok 15 - schema migration upgrades the inline schema and is safe to run repeatedly
+ok 16 - schema migration upgrades the inline schema and is safe to run repeatedly
   ---
-  duration_ms: 17.35825
+  duration_ms: 4.162
   type: 'test'
   ...
 # Subtest: failed migration rolls back schema changes and leaves its version unapplied
-ok 16 - failed migration rolls back schema changes and leaves its version unapplied
+ok 17 - failed migration rolls back schema changes and leaves its version unapplied
   ---
-  duration_ms: 3.839667
+  duration_ms: 1.362041
   type: 'test'
   ...
 # Subtest: checkpoint state is authenticated, encrypted at rest, and survives reopening
-ok 17 - checkpoint state is authenticated, encrypted at rest, and survives reopening
+ok 18 - checkpoint state is authenticated, encrypted at rest, and survives reopening
   ---
-  duration_ms: 23.074292
+  duration_ms: 9.670167
   type: 'test'
   ...
 # Subtest: website task plan selects only available workers and orders review after implementation
-ok 18 - website task plan selects only available workers and orders review after implementation
+ok 19 - website task plan selects only available workers and orders review after implementation
   ---
-  duration_ms: 2.675125
+  duration_ms: 1.691666
   type: 'test'
   ...
 # Subtest: LLM plan validation rejects invented agents and dependency cycles
-ok 19 - LLM plan validation rejects invented agents and dependency cycles
+ok 20 - LLM plan validation rejects invented agents and dependency cycles
   ---
-  duration_ms: 0.801792
+  duration_ms: 0.637542
   type: 'test'
   ...
 # Subtest: planner computes dependency waves and rejects malformed or oversized dependency lists
-ok 20 - planner computes dependency waves and rejects malformed or oversized dependency lists
+ok 21 - planner computes dependency waves and rejects malformed or oversized dependency lists
   ---
-  duration_ms: 0.610084
+  duration_ms: 0.344
   type: 'test'
   ...
 # Subtest: planner falls back to available general agent without inventing IDs
-ok 21 - planner falls back to available general agent without inventing IDs
+ok 22 - planner falls back to available general agent without inventing IDs
   ---
-  duration_ms: 1.939167
+  duration_ms: 2.246042
   type: 'test'
   ...
-# (node:83033) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:16269) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: agent runtime handles a scripted read-only tool call
-ok 22 - agent runtime handles a scripted read-only tool call
+ok 23 - agent runtime handles a scripted read-only tool call
   ---
-  duration_ms: 17.711875
+  duration_ms: 9.279708
   type: 'test'
   ...
 # Subtest: runtime audits a typed policy decision with tool risk and execution context
-ok 23 - runtime audits a typed policy decision with tool risk and execution context
+ok 24 - runtime audits a typed policy decision with tool risk and execution context
   ---
-  duration_ms: 5.853958
+  duration_ms: 4.110917
   type: 'test'
   ...
 # Subtest: runtime error events use sanitized taxonomy while model context receives the tool error
-ok 24 - runtime error events use sanitized taxonomy while model context receives the tool error
+ok 25 - runtime error events use sanitized taxonomy while model context receives the tool error
   ---
-  duration_ms: 3.075333
+  duration_ms: 2.205542
   type: 'test'
   ...
 # Subtest: agent runtime pauses writes and rejects workspace traversal
-ok 25 - agent runtime pauses writes and rejects workspace traversal
+ok 26 - agent runtime pauses writes and rejects workspace traversal
   ---
-  duration_ms: 3.723167
+  duration_ms: 2.321875
   type: 'test'
   ...
 # Subtest: shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds
-ok 26 - shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds
+ok 27 - shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds
   ---
-  duration_ms: 271.667458
+  duration_ms: 244.814125
   type: 'test'
   ...
 # Subtest: runtime applies per-workspace policy modes and denies before requesting approval
-ok 27 - runtime applies per-workspace policy modes and denies before requesting approval
+ok 28 - runtime applies per-workspace policy modes and denies before requesting approval
   ---
-  duration_ms: 4.110208
+  duration_ms: 1.8645
   type: 'test'
   ...
 # Subtest: an approved write resumes the same run and returns its result to the model
-ok 28 - an approved write resumes the same run and returns its result to the model
+ok 29 - an approved write resumes the same run and returns its result to the model
   ---
-  duration_ms: 3.807875
+  duration_ms: 1.374333
   type: 'test'
   ...
 # Subtest: an encrypted checkpoint resumes an approved tool call in a fresh runtime
-ok 29 - an encrypted checkpoint resumes an approved tool call in a fresh runtime
+ok 30 - an encrypted checkpoint resumes an approved tool call in a fresh runtime
   ---
-  duration_ms: 9.885458
+  duration_ms: 4.313708
   type: 'test'
   ...
 # Subtest: a denied checkpointed approval stays denied if the policy later changes to allow
-ok 30 - a denied checkpointed approval stays denied if the policy later changes to allow
+ok 31 - a denied checkpointed approval stays denied if the policy later changes to allow
   ---
-  duration_ms: 2.061542
+  duration_ms: 0.830625
   type: 'test'
   ...
 # Subtest: filesystem search is bounded and exact edit rejects ambiguous matches
-ok 31 - filesystem search is bounded and exact edit rejects ambiguous matches
+ok 32 - filesystem search is bounded and exact edit rejects ambiguous matches
   ---
-  duration_ms: 3.106208
+  duration_ms: 2.108333
   type: 'test'
   ...
 # Subtest: approved file edit replay recognizes the already-applied result without rewriting it
-ok 32 - approved file edit replay recognizes the already-applied result without rewriting it
+ok 33 - approved file edit replay recognizes the already-applied result without rewriting it
   ---
-  duration_ms: 3.992084
+  duration_ms: 2.142833
   type: 'test'
   ...
 # Subtest: git inspection uses argument arrays and returns bounded workspace output
-ok 33 - git inspection uses argument arrays and returns bounded workspace output
+ok 34 - git inspection uses argument arrays and returns bounded workspace output
   ---
-  duration_ms: 49.575917
+  duration_ms: 35.520083
   type: 'test'
   ...
 # Subtest: runtime returns cancelled when signal is already aborted
-ok 34 - runtime returns cancelled when signal is already aborted
+ok 35 - runtime returns cancelled when signal is already aborted
   ---
-  duration_ms: 0.402041
+  duration_ms: 0.210916
   type: 'test'
   ...
 # Subtest: tainted dependency context cannot trigger an automatic write
-ok 35 - tainted dependency context cannot trigger an automatic write
+ok 36 - tainted dependency context cannot trigger an automatic write
   ---
-  duration_ms: 1.618333
+  duration_ms: 1.07425
   type: 'test'
   ...
 # Subtest: workers exchange scoped messages and shared blackboard values through runtime tools
-ok 36 - workers exchange scoped messages and shared blackboard values through runtime tools
+ok 37 - workers exchange scoped messages and shared blackboard values through runtime tools
   ---
-  duration_ms: 205.694584
+  duration_ms: 203.317625
   type: 'test'
   ...
 # Subtest: blackboard enforces assigned-task scope and key ACLs with provenance history
-ok 37 - blackboard enforces assigned-task scope and key ACLs with provenance history
+ok 38 - blackboard enforces assigned-task scope and key ACLs with provenance history
   ---
-  duration_ms: 1.835667
+  duration_ms: 0.972333
   type: 'test'
   ...
 # Subtest: parallel workers share a hard token reservation budget
-ok 38 - parallel workers share a hard token reservation budget
+ok 39 - parallel workers share a hard token reservation budget
   ---
-  duration_ms: 0.450125
+  duration_ms: 0.2115
   type: 'test'
   ...
 # Subtest: native OS credential vault stores, reads, rotates and deletes without argv secrets
-ok 39 - native OS credential vault stores, reads, rotates and deletes without argv secrets # SKIP run through npm run verify to exercise OS vault
+ok 40 - native OS credential vault stores, reads, rotates and deletes without argv secrets # SKIP run through npm run verify to exercise OS vault
   ---
-  duration_ms: 0.792916
+  duration_ms: 0.319125
   type: 'test'
   ...
 # Subtest: darwin secret adapter keeps credentials off process arguments and round-trips
-ok 40 - darwin secret adapter keeps credentials off process arguments and round-trips
+ok 41 - darwin secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 1.606209
+  duration_ms: 0.6395
   type: 'test'
   ...
 # Subtest: linux secret adapter keeps credentials off process arguments and round-trips
-ok 41 - linux secret adapter keeps credentials off process arguments and round-trips
+ok 42 - linux secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 0.311291
+  duration_ms: 0.144125
   type: 'test'
   ...
 # Subtest: win32 secret adapter keeps credentials off process arguments and round-trips
-ok 42 - win32 secret adapter keeps credentials off process arguments and round-trips
+ok 43 - win32 secret adapter keeps credentials off process arguments and round-trips
   ---
-  duration_ms: 0.4105
+  duration_ms: 0.196459
   type: 'test'
   ...
 # Subtest: VS Code adapter delegates store, read, rotation and delete to SecretStorage
-ok 43 - VS Code adapter delegates store, read, rotation and delete to SecretStorage
+ok 44 - VS Code adapter delegates store, read, rotation and delete to SecretStorage
   ---
-  duration_ms: 0.376542
+  duration_ms: 0.099625
   type: 'test'
   ...
-# (node:83037) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (node:16273) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: local API protects data and binds approval to exact arguments
-ok 44 - local API protects data and binds approval to exact arguments
+ok 45 - local API protects data and binds approval to exact arguments
   ---
-  duration_ms: 2330.56475
+  duration_ms: 4551.972125
   type: 'test'
   ...
 # Subtest: pending approval survives a daemon restart and resumes the same worker turn
-ok 45 - pending approval survives a daemon restart and resumes the same worker turn
+ok 46 - pending approval survives a daemon restart and resumes the same worker turn
   ---
-  duration_ms: 1295.038208
+  duration_ms: 769.939708
   type: 'test'
   ...
 # Subtest: built-in registry exposes validated executable schemas and truthful availability
-ok 46 - built-in registry exposes validated executable schemas and truthful availability
+ok 47 - built-in registry exposes validated executable schemas and truthful availability
   ---
-  duration_ms: 1.398792
+  duration_ms: 0.859625
   type: 'test'
   ...
 # Subtest: registry validates implementation results against output schemas
-ok 47 - registry validates implementation results against output schemas
+ok 48 - registry validates implementation results against output schemas
   ---
-  duration_ms: 0.725916
+  duration_ms: 0.40325
   type: 'test'
   ...
 # Subtest: registry binds execution grants to policy and exact arguments
-ok 48 - registry binds execution grants to policy and exact arguments
+ok 49 - registry binds execution grants to policy and exact arguments
   ---
-  duration_ms: 1.130542
+  duration_ms: 0.394625
   type: 'test'
   ...
-1..48
-# tests 48
+1..49
+# tests 49
 # suites 0
-# pass 47
+# pass 48
 # fail 0
 # cancelled 0
 # skipped 1
 # todo 0
-# duration_ms 5296.473666
+# duration_ms 5429.903
 ```
 
 ### Native darwin secret-store integration
@@ -339,7 +345,7 @@ TAP version 13
 # Subtest: native OS credential vault stores, reads, rotates and deletes without argv secrets
 ok 1 - native OS credential vault stores, reads, rotates and deletes without argv secrets
   ---
-  duration_ms: 862.401041
+  duration_ms: 352.301375
   type: 'test'
   ...
 1..1
@@ -350,7 +356,7 @@ ok 1 - native OS credential vault stores, reads, rotates and deletes without arg
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 929.383333
+# duration_ms 389.596792
 ```
 
 ### Implementation requirements audit
