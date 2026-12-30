@@ -85,7 +85,7 @@ SQLite persists tool event timeline, runs, workers/subtasks, messages/acknowledg
 
 ## Trust boundaries
 
-- **Browser/local process → API:** loopback bind, Host allow-list and optional Origin comparison; no authentication or cookie validation.
+- **Browser/local process → API:** loopback bind, Host allow-list, bootstrap password session cookie, strict same-origin mutation checks and per-session CSRF token. Persisted records are still shared between authenticated local sessions; there is no multi-user ACL.
 - **LLM → tools:** treated as untrusted; schema validation and policy/approval are enforced centrally. The agent-specific allowlist is currently not part of that enforcement.
 - **Tool/MCP/provider content → model:** wrapped as untrusted in runtime context. This is an instruction-boundary hint, not a substitute for output sanitization or permissions.
 - **Filesystem:** path resolution checks workspace root and symlinks, but check/use race and overwrite review remain concerns.

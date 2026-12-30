@@ -33,10 +33,14 @@ test('schema migration upgrades the inline schema and is safe to run repeatedly'
   runMigrations(db, () => '2026-11-18T01:00:00.000Z');
   runMigrations(db, () => '2026-11-18T02:00:00.000Z');
 
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
   assert.equal(db.prepare('SELECT title FROM proposals WHERE id=?').get('proposal-1').title, 'Create skill');
   assert.equal(db.prepare('SELECT description FROM agents WHERE id=?').get('agent-legacy').description, 'Keep this profile');
   assert.equal(db.prepare('SELECT task FROM runs WHERE id=?').get('run-legacy').task, 'Keep this run');
+  db.prepare('INSERT INTO audit(id,action,actor,details,created_at) VALUES(?,?,?,?,?)').run('audit-append-only','test','test','{}','2026-11-18T02:00:00.000Z');
+  assert.throws(()=>db.prepare('UPDATE audit SET details=? WHERE id=?').run('{"changed":true}','audit-append-only'),/append-only/);
+  assert.throws(()=>db.prepare('DELETE FROM audit WHERE id=?').run('audit-append-only'),/append-only/);
+  assert.equal(db.prepare('SELECT details FROM audit WHERE id=?').get('audit-append-only').details,'{}');
   const proposalColumns = new Set(db.prepare('PRAGMA table_info(proposals)').all().map((column) => column.name));
   for (const name of ['diff', 'created_by', 'updated_at', 'evidence_json']) assert.ok(proposalColumns.has(name));
   assert.ok(new Set(db.prepare('PRAGMA table_info(runs)').all().map(column=>column.name)).has('session_id'));
@@ -65,7 +69,7 @@ test('clean installation creates the complete baseline through transactional mig
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   runMigrations(db, () => '2026-11-18T01:00:00.000Z');
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
   for (const table of ['agents', 'skills', 'tools', 'runs', 'approvals', 'tasks', 'memories', 'proposals', 'audit', 'settings', 'providers', 'run_events', 'subtasks', 'agent_messages', 'blackboard_entries', 'artifacts', 'routing_log', 'workflows', 'workflow_controls', 'workflow_approvals', 'artifact_versions', 'embedding_models', 'memory_embeddings', 'routing_evaluations', 'research_sources']) {
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table), `missing baseline table ${table}`);
   }

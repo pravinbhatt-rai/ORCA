@@ -5,3 +5,9 @@ node_modules/
 *.db-shm
 *.db-wal
 .DS_Store
+
+docs/
+!docs/
+docs/*
+!docs/PHASE8_SECURITY_GOVERNANCE.md
+!docs/QUALITY_ENGINEERING.md

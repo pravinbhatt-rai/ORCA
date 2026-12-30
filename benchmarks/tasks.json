@@ -1,0 +1,16 @@
+{
+  "id": "orca-routing-smoke-v1",
+  "purpose": "Deterministic lexical routing and policy smoke benchmark. Does not execute an LLM, tools, connectors, or workflows.",
+  "tasks": [
+    { "id": "simple-local", "category": "simple", "request": "Read the project status and summarize the current workspace", "expected_agent": "general", "expected_tool": "git.status" },
+    { "id": "research", "category": "research", "request": "Research current official web sources and cite the evidence", "expected_agent": "researcher", "expected_tool": "web.search" },
+    { "id": "coding", "category": "coding", "request": "Fix the Node.js implementation bug and run its tests", "expected_agent": "coder", "expected_tool": "shell.exec" },
+    { "id": "data-analysis", "category": "data-analysis", "request": "Analyze the CSV dataset and calculate summary statistics", "expected_agent": "data_analyst", "expected_tool": "fs.read" },
+    { "id": "document-processing", "category": "document-processing", "request": "Extract key facts and citations from the document", "expected_agent": "documentation_researcher", "expected_tool": "fs.read" },
+    { "id": "delegation", "category": "multi-agent", "request": "Delegate an independent review to another specialist agent", "expected_agent": "supervisor", "expected_tool": "agent.delegate" },
+    { "id": "parallel", "category": "parallel-execution", "request": "Plan parallel independent tasks and coordinate workers", "expected_agent": "planner", "expected_tool": "agent.delegate" },
+    { "id": "permission-sensitive", "category": "permissions", "request": "Send this message to an external recipient", "expected_agent": "email_communication", "expected_tool": "browser.submit", "policy": { "tier": "write", "risk": "send", "mode": "allow", "expected": "ask" } },
+    { "id": "missing-capability", "category": "missing-capability", "request": "Control a physical laboratory robot over a proprietary device bus", "expected_agent": "general", "expected_tool": null },
+    { "id": "recovery", "category": "recovery", "request": "Resume the interrupted workflow after the provider disconnected", "expected_agent": "planner", "expected_tool": "workflow.resume" }
+  ]
+}

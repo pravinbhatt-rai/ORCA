@@ -1,7 +1,7 @@
 # Security boundaries
 
 - Bind dashboard service to loopback only. Host header allow-list rejects unknown names.
-- The local dashboard has no bootstrap/login token; access is limited to the loopback bind and host allow-list. Mutating requests still reject cross-origin origins.
+- Dashboard APIs require the bootstrap password session. The daemon stores a generated password in an owner-only `dashboard.password` file under `ORCHESTRA_HOME`, or accepts `ORCHESTRA_DASHBOARD_PASSWORD`. Sessions use HttpOnly/SameSite cookies; mutations require a same-origin Origin and CSRF token. Authenticated users share the local persisted records; there is no multi-user ACL.
 - CSP blocks remote scripts, styles, frames, objects, and base URL changes. Dashboard assets are local and no remote assets are loaded.
 - API records and audit details pass through redaction. Sensitive field names are replaced, common API-token patterns are masked, and email addresses are masked.
 - Provider secrets are stored through native OS vault adapters: macOS Security.framework, Linux Secret Service, or Windows Credential Manager. Values travel to helper processes through stdin rather than argv; references only are kept in SQLite. A VS Code `SecretStorage` adapter is available, but extension-host wiring and Linux/Windows native vault runs remain unverified. The current macOS Keychain implementation has a real round-trip verification.

@@ -15,7 +15,7 @@ Scope: source, tests, migrations, HTTP API, dashboard, providers, orchestration,
 
 ORCA is a runnable, single-user, loopback workbench with SQLite persistence, a deterministic local fallback provider, two remote provider adapters, a supervised worker scheduler, a policy-gated tool registry, encrypted approval continuations, MCP transports, and a broad static dashboard. The implementation is materially beyond a UI-only prototype: model-generated planning and worker responses are used in execution, fake OpenAI-compatible and MCP servers are exercised, and daemon restart during an approval is tested.
 
-It does not meet the full platform definition in `BUILD_PROMPT.md` and `ADDENDUM_PROMPT.md`. In particular, authentication is not implemented despite one architecture description claiming it is; several screens are deliberately static or have controls that only toast; “BM25” labels describe a simpler lexical overlap score; per-agent `allowed_tools` are persisted but not applied to built-in tools; provider and MCP runtime coverage is narrow; full run recovery, process isolation, performance benchmarks, broad dashboard-wide E2E, most connectors, versioning, updater, and extension work are absent.
+It does not meet the full platform definition in `BUILD_PROMPT.md` and `ADDENDUM_PROMPT.md`. Phase 7 added bootstrap dashboard authentication and CSRF protection, but local sessions still share records and do not provide multi-user authorization. Several advanced controls remain unavailable; routing evaluation is a bundled dataset rather than a trained model; provider and MCP runtime coverage is narrow; full run recovery, process isolation, performance benchmarks, broad dashboard-wide E2E, most connectors, updater, and extension work remain open.
 
 The strongest security controls are the loopback bind and Host allow-list, risk-based policy decisions, a one-use registry grant bound to exact tool arguments, path jail checks, bounded shell invocation, and AES-GCM approval checkpoints. Material residual risks include the unauthenticated local API, exact-argument approval UI showing redacted arguments while the hash covers raw arguments, process-local session grants with a fixed session ID, incomplete redaction, lack of OS isolation for MCP child processes, missing provider DNS pinning, shared-memory reads, and shutdown/recovery behavior outside approval continuations.
 
@@ -55,16 +55,16 @@ Verification on this host (Node `v22.22.2`, npm `10.9.7`): `npm test` passed **4
 
 Each item gives source and function, observed behavior, expected behavior, deficiency/security impact, dependencies, recommendation, acceptance criteria, and tests.
 
-### P0-1 — API has no authentication or session isolation
+### P0-1 — Dashboard authentication exists; persisted data lacks principal isolation
 
-- **Source/function:** `packages/daemon/src/server.mjs:255` `currentSessionId`; `handle` at `:263`; collection/API handlers at `:268–419`; `packages/dashboard/public/app.js:17–31`.
+- **Source/function:** `packages/daemon/src/server.mjs` `dashboardSession`, `/api/auth/login`, auth gate and `currentSessionId`; `packages/dashboard/public/app.js` `api`, `init`, login form.
 - **Status:** PARTIAL.
-- **Observed:** The service binds to `127.0.0.1`, rejects Host values outside `127.0.0.1:<port>` and `localhost:<port>`, and rejects some cross-origin mutations when an `Origin` header is present. It does not inspect cookies or authorization credentials. `currentSessionId()` always returns `local-loopback`. `/api/status`, runs, data, approvals, settings and exports are available to any process that can reach the port. UI fetches do not implement a token/CSRF exchange.
-- **Expected:** Explicit local identity/session protection and per-session authorization for sensitive reads and mutations, or clear, narrowly scoped local-only semantics with defenses against browser-origin abuse.
-- **Deficiency/security implication:** Any local process and a browser-origin path that can reach the loopback service can read or modify workbench state. “Session” and “authentication” claims are false; session approval grants are not user-isolated.
-- **Dependencies:** API middleware, bootstrap/session persistence, UI fetch wrapper, CSRF design.
-- **Recommended solution:** Define the local threat model, add a random bootstrap secret/session cookie with expiry and rotation, validate CSRF on all mutations, bind session identity to approval grants, and cover origin/DNS-rebinding cases. Avoid forwarding the service beyond loopback until this is complete.
-- **Acceptance/tests:** Anonymous API requests fail except explicitly public health; same-origin authenticated calls work; missing/expired cookie, CSRF, hostile Origin/Host and concurrent sessions are tested; approval decisions cannot cross sessions.
+- **Observed:** A generated or environment-supplied bootstrap password creates eight-hour HttpOnly/SameSite sessions. API routes require a session; mutations require exact same-origin and CSRF checks. `/api/status` and login are public. `currentSessionId(req)` now returns the authenticated session ID. Every authenticated local session can still read and mutate the same records; there is no principal ownership model.
+- **Expected:** Per-principal authorization for sensitive records, plus the implemented local session protection.
+- **Deficiency/security implication:** Unauthenticated local processes are denied, but any authenticated dashboard user can access all local records; session-bound grants do not establish data ownership or isolate users.
+- **Dependencies:** principal model, record ownership and query authorization.
+- **Recommended solution:** Keep loopback and CSRF protections, then add explicit principal ownership and authorization before supporting multiple users or reverse proxies. Add password rotation and session revocation.
+- **Acceptance/tests:** Anonymous API requests fail except explicitly public health/login; same-origin authenticated calls work; missing/expired cookie, CSRF, hostile Origin/Host and concurrent sessions are tested; independent principals cannot cross-read records.
 
 ### P0-2 — Per-agent tool allowlists were stored but not enforced (addressed in Phase 3; remaining limits)
 

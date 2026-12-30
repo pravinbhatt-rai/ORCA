@@ -427,6 +427,27 @@ const migrations = [
         CREATE INDEX IF NOT EXISTS idx_research_sources_run_time ON research_sources(run_id,retrieved_at);`);
     },
   },
+  {
+    version: 20,
+    apply(db) {
+      db.exec('CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,action TEXT,actor TEXT,details TEXT,created_at TEXT);');
+      db.exec(`CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'security audit records are append-only'); END;
+        CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'security audit records are append-only'); END;
+        CREATE INDEX IF NOT EXISTS idx_audit_created ON audit(created_at DESC);`);
+    },
+  },
+  {
+    version: 21,
+    apply(db) {
+      db.exec(`CREATE TABLE IF NOT EXISTS agent_evaluations(
+        id TEXT PRIMARY KEY,agent_id TEXT NOT NULL REFERENCES agents(id),run_id TEXT NOT NULL REFERENCES runs(id),
+        passed INTEGER NOT NULL,metrics_json TEXT NOT NULL,created_at TEXT NOT NULL,
+        UNIQUE(agent_id,run_id));
+        CREATE INDEX IF NOT EXISTS idx_agent_evaluations_agent_time ON agent_evaluations(agent_id,created_at DESC);
+        ALTER TABLE proposals ADD COLUMN risks_json TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE proposals ADD COLUMN tests_json TEXT NOT NULL DEFAULT '[]';`);
+    },
+  },
 ];
 
 export function runMigrations(db, now = () => new Date().toISOString()) {

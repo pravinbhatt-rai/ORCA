@@ -17,7 +17,7 @@ import { hashArgs } from '../src/core.mjs';
 const fakeDb=()=>({prepare(sql){return {run:()=>({changes:1}),all:()=>[]}}});
 const route=()=>({agent:'coder',skills:[],tools:['fs.read','fs.write'],confidence:.8});
 const execFileAsync=promisify(execFile);
-const executeTool=async(runtime,name,args,scope={})=>{const spec=runtime.toolRegistry.get(name);const {grant}=runtime.toolRegistry.authorize(name,args,{mode:'allow',tainted:false,context:{agentId:scope.agentId||null,workspace:runtime.workspaceRoot,sessionId:null}});return runtime.toolRegistry.execute(name,args,{...scope,authorization:grant});};
+const executeTool=async(runtime,name,args,scope={})=>{const spec=runtime.toolRegistry.get(name);const {grant}=runtime.toolRegistry.authorize(name,args,{mode:'allow',permissionModes:{read:'allow',write:'allow',exec:'allow',network:'allow',screen:'allow'},tainted:false,context:{agentId:scope.agentId||null,workspace:runtime.workspaceRoot,sessionId:null}});return runtime.toolRegistry.execute(name,args,{...scope,authorization:grant});};
 
 test('agent runtime handles a scripted read-only tool call',async t=>{
  const root=await mkdtemp(join(tmpdir(),'orchestra-runtime-'));t.after(()=>rm(root,{recursive:true,force:true}));await writeFile(join(root,'note.txt'),'workspace data');
@@ -35,7 +35,7 @@ test('runtime audits a typed policy decision with tool risk and execution contex
  await runtime.run('Read the note',{runId:'policy-run',agentId:'coder',sessionId:'policy-session'});
  const policy=records.find(record=>record.action==='tool.policy')?.details.policy;
  assert.equal(policy?.type,'policy.decision.v1');assert.equal(policy?.decision,'allow');assert.equal(policy?.tier,'read');assert.equal(policy?.risk,'read');
- assert.deepEqual(policy?.context,{agentId:'coder',workspace:root,sessionId:'policy-session'});
+ assert.deepEqual(policy?.context,{userId:'local-user',agentId:'coder',runId:'policy-run',toolId:'fs.read',connectorId:null,permissionGrant:null,workspace:root,sessionId:'policy-session'});
 });
 
 test('runtime error events use sanitized taxonomy while model context receives the tool error',async t=>{
@@ -58,6 +58,7 @@ test('agent runtime pauses writes and rejects workspace traversal',async t=>{
 test('shell command uses an argument array in a no-network sandbox and enforces timeout/output bounds',async t=>{
  const root=await mkdtemp(join(tmpdir(),'orchestra-shell-'));t.after(()=>rm(root,{recursive:true,force:true}));
  const runtime=new AgentRuntime({db:fakeDb(),provider:new MockProvider(),workspaceRoot:root,audit:()=>{},route});
+ if(process.platform==='darwin'){await assert.rejects(()=>executeTool(runtime,'shell.exec',{command:'/usr/bin/printf',args:['%s','; touch injected-file']}),/sandbox is unavailable/);return;}
  const output=await executeTool(runtime,'shell.exec',{command:'/usr/bin/printf',args:['%s','; touch injected-file']});assert.equal(output.stdout,'; touch injected-file');assert.equal(output.exitCode,0);
  await assert.rejects(()=>executeTool(runtime,'shell.exec',{command:'/bin/rm',args:['-rf','victim']}),/Destructive command is blocked/);
  await assert.rejects(()=>executeTool(runtime,'shell.exec',{command:'/bin/sh',args:['-c','rm -rf victim']}),/Shell command strings are blocked/);

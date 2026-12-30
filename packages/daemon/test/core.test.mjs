@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_POLICY_MODES, decidePolicy, hashArgs, redact, resolvePolicyMode, routeTask, validatePolicyConfig, wrapUntrusted } from '../src/core.mjs';
+import { AUTONOMY_MODES, DEFAULT_POLICY_MODES, decidePolicy, hashArgs, redact, resolvePolicyMode, routeTask, validatePolicyConfig, wrapUntrusted } from '../src/core.mjs';
 import { BUILTIN_TOOL_SPECS } from '../src/tool-registry.mjs';
 
 test('redacts credentials and email addresses recursively',()=>{
@@ -51,6 +51,23 @@ test('policy configuration validates tier/tool/workspace overrides and applies t
   assert.equal(resolvePolicyMode({...deniedPolicy,sessionTools:{'fs.write':'allow'}},'write','fs.write','/workspace'),'deny','session grants cannot override an explicit workspace deny');
   assert.throws(()=>validatePolicyConfig({tiers:{write:'sometimes'}}),/invalid/);
   assert.throws(()=>validatePolicyConfig({workspaces:{'/workspace':{tools:{'fs.write':'maybe'}}}}),/invalid/);
+});
+
+test('policy decision covers all action permissions, immutable argument identity, taint, and autonomy modes',()=>{
+  for(const mode of AUTONOMY_MODES){
+    assert.equal(decidePolicy({tier:'read',risk:'read',mode:'allow',autonomyMode:mode}).decision,'allow',`${mode} allows explicitly permitted reads`);
+  }
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',autonomyMode:'assisted'}).decision,'ask');
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',autonomyMode:'autonomous'}).decision,'ask');
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',autonomyMode:'supervised'}).decision,'allow');
+  assert.equal(decidePolicy({tier:'read',risk:'network',mode:'allow',autonomyMode:'supervised'}).decision,'ask','network risk creates a separate permission requirement');
+  assert.equal(decidePolicy({tier:'read',risk:'network',mode:'allow',permissionModes:{read:'allow',network:'allow'}}).decision,'allow','an explicit network grant can authorize a low-impact network action');
+  assert.equal(decidePolicy({tier:'read',risk:'send',mode:'allow',permissionModes:{read:'allow',high_impact:'allow'}}).decision,'ask','high-impact effects always require one-shot review');
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',requiredTiers:['exec'],permissionModes:{write:'allow',exec:'deny'}}).decision,'deny');
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',requiredTiers:['exec'],permissionModes:{write:'allow',exec:'ask'}}).decision,'ask');
+  const argsHash=hashArgs({path:'report.txt',content:'ok'}),decision=decidePolicy({tier:'write',risk:'write',mode:'ask',argsHash,context:{userId:'local-user',agentId:'coder',runId:'run-1',toolId:'fs.write',connectorId:null,permissionGrant:'session'}});
+  assert.equal(decision.argsHash,argsHash);assert.equal(decision.context.userId,'local-user');assert.equal(decision.context.runId,'run-1');assert.equal(decision.context.permissionGrant,'session');
+  assert.equal(decidePolicy({tier:'write',risk:'write',mode:'allow',tainted:true,autonomyMode:'autonomous'}).decision,'ask');
 });
 
 test('approval argument hash is stable and changes with the reviewed content',()=>{

@@ -4,7 +4,8 @@ let currentPage = "canvas",
   cached = {},
   activeStream = null,
   canvasEventSources = new Map(),
-  canvasRefreshTimer = 0;
+  canvasRefreshTimer = 0,
+  csrfToken = null;
 const titles = {
   canvas: "Canvas",
   overview: "Overview",
@@ -27,6 +28,7 @@ async function api(path, opts = {}) {
     "content-type": "application/json",
     ...(opts.headers || {}),
   };
+  if (csrfToken && !["GET", "HEAD"].includes((opts.method || "GET").toUpperCase())) headers["x-csrf-token"] = csrfToken;
   const r = await fetch("/api" + path, { ...opts, headers });
   const data = await r.json();
   if (r.status === 401) {
@@ -55,6 +57,12 @@ function esc(x = "") {
 }
 async function init() {
   try {
+    const auth = await fetch("/api/auth/status").then((r) => r.json());
+    if (!auth.authenticated) {
+      $("#login-shell").classList.remove("hidden");
+      return;
+    }
+    csrfToken = auth.csrf_token;
     const status = await api("/status");
     $(".provider b").textContent = `${status.provider} provider`;
     $(".provider small").textContent =
@@ -67,6 +75,20 @@ async function init() {
     $("#content").innerHTML = `<div class="panel">${esc(err.message)}</div>`;
   }
 }
+$("#login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const error = $("#login-error");
+  error.textContent = "";
+  try {
+    const response = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: $("#dashboard-password").value }) });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error?.message || data.error || "Sign in failed.");
+    csrfToken = data.csrf_token;
+    $("#login-shell").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    await init();
+  } catch (err) { error.textContent = err.message; }
+});
 $("#refresh").onclick = () => render();
 $("#content").addEventListener("click", handleAction);
 $("#nav").onclick = (e) => {
@@ -132,7 +154,7 @@ async function canvas() {
   const d = await api("/canvas"); cached.canvas = d;
   const active = d.runs.filter(r => ["queued", "planning", "running", "waiting_for_approval", "paused", "blocked"].includes(r.status));
   const stream = active.map(r => { const items=(r.plan&&r.plan.items)||[]; const links=items.flatMap(item=>(item.depends||[]).map(dep=>{const source=items.find(x=>x.key===dep);return '<span class="dependency-link">'+esc(source?source.owner:dep)+' · '+esc(dep)+' <b>→</b> '+esc(item.owner)+' · '+esc(item.key)+'</span>'})).join(''); return '<section class="flow-run" data-run-id="'+esc(r.id)+'"><header><b>' + esc(r.task) + '</b><span>' + pill(r.status) + ' <button class="table-action" data-action="inspect-run" data-id="' + esc(r.id) + '">Open trace</button></span></header><div class="flow-nodes">' + r.nodes.map(n => '<button class="canvas-node ' + (n.supervisor ? 'supervisor' : 'worker') + '" data-key="' + esc(n.subtaskKey||'') + '" data-hover-node="' + esc(n.id) + '" data-run="' + esc(r.id) + '"><span class="node-status ' + esc(n.status) + '"></span><b>' + esc(n.agent) + '</b><small>' + esc(n.title) + '</small><i>' + esc(n.status) + ' · ' + n.messages.length + ' messages · ' + n.tools.length + ' tools · ' + (n.artifacts||[]).length + ' files</i></button>').join('') + '</div>' + (links?'<div class="dependency-links"><b>Dependencies</b>'+links+'</div>':'')+'</section>'; }).join('') || '<div class="empty">No active work. Start a task or run a saved workflow.</div>';
-  const workflows = d.workflows.map(w => '<div class="workflow-row"><div><b>' + esc(w.name) + '</b><small>' + esc(w.description || 'Saved local workflow') + ' · ' + w.definition.items.length + ' agents</small></div><button class="button tiny" data-action="workflow-edit" data-id="' + esc(w.id) + '">Edit</button><button class="button tiny" data-action="run-workflow" data-id="' + esc(w.id) + '">Run</button><button class="table-action" data-action="delete-workflow" data-id="' + esc(w.id) + '">Delete</button></div>').join('') || '<p class="panel-note">No saved workflows yet.</p>';
+  const workflows = d.workflows.map(w => '<div class="workflow-row"><div><b>' + esc(w.name) + '</b><small>' + esc(w.description || 'Saved local workflow') + ' · ' + w.definition.items.length + ' tasks</small></div><button class="button tiny" data-action="workflow-edit" data-id="' + esc(w.id) + '">Edit</button><button class="button tiny" data-action="run-workflow" data-id="' + esc(w.id) + '">Run</button><button class="table-action" data-action="workflow-export" data-id="' + esc(w.id) + '">Export</button><button class="table-action" data-action="delete-workflow" data-id="' + esc(w.id) + '">Delete</button></div>').join('') || '<p class="panel-note">No saved workflows yet.</p>';
   const agentRows = d.agents.map(a => '<label class="agent-model"><span>' + esc(a.name) + ' <small>' + esc(a.category) + '</small></span><select data-agent-model="' + esc(a.id) + '" class="select"><option value="">Automatic routing</option>' + d.providers.filter(p => p.enabled).map(p => '<option value="' + esc(p.id) + '" ' + (a.provider_id === p.id ? 'selected' : '') + '>' + esc(p.name) + ' · ' + esc(p.model) + '</option>').join('') + '</select></label>').join('');
   const actions = '<button class="button quiet" data-action="save-workflow">Save workflow</button><button class="button primary" data-action="new-run">New task</button>';
   $("#content").innerHTML = head("Canvas", 'Live local workspace · ' + esc(d.workspace) + ' · ' + active.length + ' active parent runs', actions) + '<div class="canvas-layout"><aside class="panel canvas-rail"><h3>Agent routing</h3><p class="panel-note">Choose a model per agent, or leave automatic to route by task specialty.</p>' + agentRows + '<div id="canvas-inspector" class="canvas-inspector"><div class="panel-note">Hover an active agent to inspect its activity.</div></div></aside><div><div class="panel canvas-board"><div class="panel-head"><span class="panel-title">Live agent activity</span><span class="panel-note">Hover a worker to inspect tools, providers and messages</span></div>' + stream + '</div><div class="panel workflow-shelf"><div class="panel-head"><span class="panel-title">Saved workflows</span><span class="panel-note">Stored on this device</span></div>' + workflows + '</div></div></div>';
@@ -160,13 +182,14 @@ function showCanvasInspector(runId, nodeId) {
 }
 $("#content").addEventListener('mouseover', e => { const n = e.target.closest('[data-hover-node]'); if(n) showCanvasInspector(n.dataset.run, n.dataset.hoverNode); });
 async function overview() {
-  const d = await api("/overview");
+  const [d, status, providers, mcp, connectors, events] = await Promise.all([api("/overview"), api("/status"), api("/providers"), api("/mcp/servers"), api("/connectors"), api("/audit?limit=8")]);
   $("#run-count").textContent = d.counts.runs || "";
   $("#approval-count").textContent = d.pendingApprovals || "";
   const stats = [
-    ["Active runs", d.counts.runs, "Recorded local executions"],
-    ["Agent library", d.counts.agents, "Available specialist profiles"],
-    ["Skills indexed", d.counts.skills, "Progressive disclosure catalog"],
+    ["Active runs", (d.activeRuns ?? d.counts.runs), "Persisted run records"],
+    ["Active agents", d.activeAgents ?? "Not reported", "Persisted agent profiles"],
+    ["Completed tasks", d.completedTasks ?? "Not reported", "Persisted task records"],
+    ["Failed tasks", d.failedTasks ?? "Not reported", "Persisted task records"],
     ["Pending approvals", d.pendingApprovals, "Actions waiting for review"],
   ];
   const bars = Array.from({ length: 7 }, (_, i) => ({
@@ -181,10 +204,18 @@ async function overview() {
       button("New run", "new-run", "primary"),
     ) +
     `<div class="stat-grid">${stats.map((x) => `<div class="stat-card"><div class="stat-title">${x[0]}</div><div class="stat-value">${x[1] || 0}</div><div class="stat-foot">${x[2]}</div></div>`).join("")}</div><div class="overview-grid"><div class="panel"><div class="panel-head"><span class="panel-title">Run activity</span><span class="panel-note">Last 7 days · local records</span></div><div class="activity">${bars.map((x) => `<div class="bar-col"><div class="bar" style="height:${Math.max(3, (x.v / max) * 75)}%"></div><span>${x.label}</span></div>`).join("")}</div></div><div class="panel"><div class="panel-head"><span class="panel-title">System health</span><span class="status-pill">OPERATIONAL</span></div>${[
-      ["LLM provider", "Mock · offline ready"],
-      ["Router", "BM25 · lexical retrieval"],
-      ["Storage", "SQLite · WAL mode"],
-      ["Network scope", "Loopback only"],
+      ["Active provider", status.provider],
+      ["Router", status.router],
+      ["Database", status.database],
+      ["Daemon uptime", `${Math.floor(status.uptime)} seconds`],
+      ["Configured providers", providers.items.length],
+      ["Local model profiles", providers.items.filter(x=>x.type==="ollama").length],
+      ["Provider usage", `${providers.items.reduce((n,x)=>n+(x.input_tokens||0)+(x.output_tokens||0),0)} tokens`],
+      ["Provider errors", providers.items.filter(x=>x.last_error).length],
+      ["MCP servers", `${mcp.items.filter(x => x.status === "connected").length} connected / ${mcp.items.length}`],
+      ["MCP errors", mcp.items.filter(x=>x.last_error).length],
+      ["Connectors", `${connectors.items.filter(x => x.status === "connected").length} connected / ${connectors.items.length}`],
+      ["Connector errors", connectors.items.filter(x=>x.last_error).length],
     ]
       .map(
         (x) =>
@@ -192,15 +223,16 @@ async function overview() {
       )
       .join(
         "",
-      )}</div></div><div class="section-title">Quick access</div><div class="quick-grid"><div class="quick-card" data-jump="runs"><strong>Inspect recent runs ↗</strong><span>Read the routing decision and recorded context.</span></div><div class="quick-card" data-jump="approvals"><strong>Review approvals ↗</strong><span>Approve or deny requested actions with exact args.</span></div><div class="quick-card" data-jump="tasks"><strong>Move work forward ↗</strong><span>Update the shared task board.</span></div></div>`;
+      )}</div></div><div class="section-title">Recent persisted events</div><div class="panel">${events.items.length ? events.items.map(x => `<div class="health-row"><span>${esc(x.action)}</span><span>${fmtDate(x.created_at)}</span><small>${esc(x.actor)}</small></div>`).join("") : '<p class="panel-note">No audit events recorded.</p>'}</div><div class="section-title">Quick access</div><div class="quick-grid"><div class="quick-card" data-jump="runs"><strong>Inspect recent runs ↗</strong><span>Read the routing decision and recorded context.</span></div><div class="quick-card" data-jump="approvals"><strong>Review approvals ↗</strong><span>Approve or deny requested actions with exact args.</span></div><div class="quick-card" data-jump="tasks"><strong>Move work forward ↗</strong><span>Update the shared task board.</span></div></div>`;
   $$("[data-jump]").forEach((x) => (x.onclick = () => go(x.dataset.jump)));
 }
 async function collection(name, columns, formatter, desc, actions = "") {
-  const d = await api("/" + name);
+  let offset=0;const pageSize=100;
+  let d = await api(`/${name}?limit=${pageSize}&offset=${offset}`);
   cached[name] = d.items;
   $("#content").innerHTML =
     head(titles[name] || name, desc, actions) +
-    `<div class="toolbar"><div class="toolbar-left"><select class="select" id="filter"><option value="">All records</option><option>active</option><option>pending</option><option>completed</option></select></div><input class="search-input" id="search" placeholder="Search ${name}…" aria-label="Search ${name}"></div><div class="table-wrap"><table class="data-table"><thead><tr>${columns.map((c) => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody id="tbody">${d.items.length ? d.items.map(formatter).join("") : `<tr><td colspan="${columns.length}" class="empty">No records yet</td></tr>`}</tbody></table></div><p class="panel-note" style="margin-top:10px">Showing ${d.items.length} of ${d.total} records · paginated API (maximum 250 rows)</p>`;
+    `<div class="toolbar"><div class="toolbar-left"><select class="select" id="filter"><option value="">All records</option><option>active</option><option>pending</option><option>completed</option></select></div><input class="search-input" id="search" placeholder="Search ${name}…" aria-label="Search ${name}"></div><div class="table-wrap"><table class="data-table"><thead><tr>${columns.map((c) => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody id="tbody">${d.items.length ? d.items.map(formatter).join("") : `<tr><td colspan="${columns.length}" class="empty">No records yet</td></tr>`}</tbody></table></div><div class="dialog-foot"><span class="panel-note" id="page-count">Showing ${offset+1}–${offset+d.items.length} of ${d.total} records</span><button class="button tiny" id="page-prev" ${offset===0?'disabled':''}>Previous</button><button class="button tiny" id="page-next" ${offset+d.items.length>=d.total?'disabled':''}>Next</button></div>`;
   const apply = () => {
     const q = $("#search").value.toLowerCase(),
       f = $("#filter").value;
@@ -214,9 +246,11 @@ async function collection(name, columns, formatter, desc, actions = "") {
   };
   $("#search").oninput = apply;
   $("#filter").onchange = apply;
+  const loadPage=async(delta)=>{offset=Math.max(0,offset+delta*pageSize);d=await api(`/${name}?limit=${pageSize}&offset=${offset}`);cached[name]=d.items;$("#tbody").innerHTML=d.items.length?d.items.map(formatter).join(""):`<tr><td colspan="${columns.length}" class="empty">No records yet</td></tr>`;$("#page-count").textContent=`Showing ${offset+1}–${offset+d.items.length} of ${d.total} records`;$("#page-prev").disabled=offset===0;$("#page-next").disabled=offset+d.items.length>=d.total;apply();};
+  $("#page-prev").onclick=()=>loadPage(-1);$("#page-next").onclick=()=>loadPage(1);
 }
-async function runs() {
-  const d = await api("/runs");
+async function runs(offset=0) {
+  const d = await api(`/runs?limit=100&offset=${offset}`);
   const rows = d.items
     .map(
       (r) =>
@@ -225,7 +259,8 @@ async function runs() {
     .join("");
   $("#content").innerHTML =
     head("Runs", "Agent runs, tool decisions, and model context.") +
-    `<div class="toolbar"><span class="panel-note">${d.total} stored runs · provider selected from local environment</span><input class="search-input" id="search" placeholder="Search runs…"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>REQUEST</th><th>AGENT</th><th>STATUS</th><th>TOKENS</th><th>STARTED</th><th></th></tr></thead><tbody id="tbody">${rows || '<tr><td colspan="6" class="empty">Start a run to see it here.</td></tr>'}</tbody></table></div>`;
+    `<div class="toolbar"><span class="panel-note">${d.total} persisted runs · 100 per page</span><input class="search-input" id="search" placeholder="Search this page…"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>REQUEST</th><th>AGENT</th><th>STATUS</th><th>TOKENS</th><th>STARTED</th><th></th></tr></thead><tbody id="tbody">${rows || '<tr><td colspan="6" class="empty">Start a run to see it here.</td></tr>'}</tbody></table></div><div class="dialog-foot"><span class="panel-note">Showing ${d.items.length?offset+1:0}–${offset+d.items.length} of ${d.total}</span><button class="button tiny" id="runs-prev" ${offset===0?'disabled':''}>Previous</button><button class="button tiny" id="runs-next" ${offset+d.items.length>=d.total?'disabled':''}>Next</button></div>`;
+  $("#runs-prev").onclick=()=>runs(Math.max(0,offset-100));$("#runs-next").onclick=()=>runs(offset+100);
   $("#search").oninput = () =>
     $$("#tbody tr").forEach(
       (r) =>
@@ -242,10 +277,13 @@ async function agents() {
       ["CATEGORY", ""],
       ["STATE", ""],
       ["VERSION", ""],
+      ["MODEL", ""],
+      ["USAGE / SUCCESS", ""],
+      ["LAST ACTIVE", ""],
       ["ACTIONS", ""],
     ],
     (a) =>
-      `<tr><td class="name-cell">${esc(a.name)}<div class="subcell">${esc(a.description)}</div></td><td>${esc(a.category)}</td><td>${pill(a.status)}</td><td>v${a.version}</td><td><button class="table-action" data-action="agent-info" data-id="${esc(a.id)}">Details</button></td></tr>`,
+      `<tr><td class="name-cell">${esc(a.name)}<div class="subcell">${esc(a.description)}</div></td><td>${esc(a.role||a.category)}</td><td>${pill(a.status)}</td><td>v${a.version}</td><td>${esc(a.provider_name?`${a.provider_name} · ${a.provider_model}`:"Automatic routing")}</td><td>${a.usage_tokens||0} tokens<div class="subcell">${a.success_rate===null?"No completed/failed runs":`${(a.success_rate*100).toFixed(1)}% · ${a.run_count} runs`}</div></td><td>${fmtDate(a.last_active)}</td><td><button class="table-action" data-action="agent-info" data-id="${esc(a.id)}">Details</button><button class="table-action" data-action="agent-edit" data-id="${esc(a.id)}">Edit</button><button class="table-action" data-action="agent-duplicate" data-id="${esc(a.id)}">Clone</button>${a.status==='active'?`<button class="table-action" data-action="agent-lifecycle" data-state="deactivate" data-id="${esc(a.id)}">Deactivate</button>`:a.status==='archived'?`<button class="table-action" data-action="agent-lifecycle" data-state="restore" data-id="${esc(a.id)}">Restore</button>`:`<button class="table-action" data-action="agent-lifecycle" data-state="archive" data-id="${esc(a.id)}">Archive</button>`}${a.status==='draft'?`<button class="table-action" disabled title="Requires persisted passing agent evaluation results">Activate · evaluation required</button>`:""}<button class="table-action" data-action="agent-versions" data-id="${esc(a.id)}">Versions</button></td></tr>`,
     "Search and inspect the local agent catalog.",
     button("Create agent", "create-agent", "primary"),
   );
@@ -376,32 +414,30 @@ async function audit() {
 }
 async function memory() {
   const d = await api("/memories");
+  cached.memories=d.items;
   $("#content").innerHTML =
     head(
       "Memory explorer",
       "Local notes with scope and provenance.",
       button("Add memory", "add-memory", "primary"),
     ) +
-    `<div class="toolbar"><span class="panel-note">Search stored memory</span><input class="search-input" id="search" placeholder="Search memories…"></div><div class="panel" id="memory-list">${d.items.length ? d.items.map((m) => `<div class="memory-card"><small>${esc(m.scope)} · ${esc(m.owner)} · ${fmtDate(m.created_at)}</small><p>${esc(m.text)}</p></div>`).join("") : '<div class="empty">No memory stored. Add a workspace note to make it available locally.</div>'}</div>`;
-  $("#search").oninput = () =>
-    $$(".memory-card").forEach(
-      (x) =>
-        (x.hidden = !x.textContent
-          .toLowerCase()
-          .includes($("#search").value.toLowerCase())),
-    );
+    `<div class="toolbar"><span class="panel-note">Search persisted memories</span><select class="select" id="memory-scope"><option value="">All scopes</option>${["user","workspace","session","agent","run"].map(s=>`<option value="${s}">${s}</option>`).join("")}</select><input class="search-input" id="search" placeholder="Search memories…"></div><div class="panel" id="memory-list">${d.items.length ? d.items.map((m) => `<div class="memory-card" data-memory-id="${esc(m.id)}"><small>${esc(m.scope)} · ${esc(m.owner)} · ${fmtDate(m.created_at)} · expires ${esc(m.expires_at||"never")} · ${esc(m.source||"unknown source")}</small><p>${esc(m.text)}</p><button class="table-action" data-action="memory-edit" data-id="${esc(m.id)}">Edit</button><button class="table-action" data-action="memory-delete" data-id="${esc(m.id)}">Delete</button></div>`).join("") : '<div class="empty">No memory stored. Add a workspace note to make it available locally.</div>'}</div>`;
+  let searchTimer;
+  const search=async()=>{clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{try{const q=$("#search").value.trim(),scope=$("#memory-scope").value;const found=q?(await api(`/memories/search?q=${encodeURIComponent(q)}`)).items:d.items;const rows=found.filter(x=>!scope||x.scope===scope);$("#memory-list").innerHTML=rows.length?rows.map(m=>`<div class="memory-card" data-memory-id="${esc(m.id)}"><small>${esc(m.scope)} · ${esc(m.owner)} · ${fmtDate(m.created_at)} · expires ${esc(m.expires_at||"never")} · ${esc(m.source||"unknown source")}</small><p>${esc(m.text)}</p><button class="table-action" data-action="memory-edit" data-id="${esc(m.id)}">Edit</button><button class="table-action" data-action="memory-delete" data-id="${esc(m.id)}">Delete</button></div>`).join(""):'<div class="empty">No matching memory records.</div>';}catch(error){toast(error.message);}},180);};
+  $("#search").oninput=search;$("#memory-scope").onchange=search;
 }
 async function connectors() {
   const d=await api('/connectors');
   $("#content").innerHTML=head("Connectors","Connector inventory, capabilities, health and authentication state.",button("Add MCP server","mcp-add","primary"))+`<div class="overview-grid">${d.items.map(c=>`<div class="panel"><div class="panel-head"><span class="panel-title">${esc(c.display_name)}</span><span class="status-pill ${c.status==='connected'||c.status==='ready'?'':'warn'}">${esc(c.status)}</span></div><div class="health-row"><span class="health-key">Type / version</span><span class="health-value">${esc(c.connector_type)} · ${esc(c.version||'unknown')}</span></div><div class="health-row"><span class="health-key">Authentication</span><span class="health-value">${esc(c.auth_type||'none')}</span></div><div class="health-row"><span class="health-key">Latency</span><span class="health-value">${c.last_latency_ms??'—'} ms</span></div><div class="health-row"><span class="health-key">Scopes</span><span class="health-value">${(c.required_scopes||[]).map(esc).join(', ')||'none declared'}</span></div><p class="panel-note">${c.last_error?esc(c.last_error):''}</p><details><summary>Capabilities (${(c.capabilities||[]).length})</summary><div class="panel-note">${(c.capabilities||[]).map(esc).join(', ')||'No tools discovered'}</div></details>${c.connector_type==='mcp'?`<button class="button" data-action="connector-manage-mcp" data-id="${esc(c.id.replace(/^mcp-/,''))}">Manage MCP server</button>`:''}</div>`).join('')}</div><p class="panel-note" style="margin-top:12px">Native OAuth adapters for Gmail, Drive, Calendar, Slack, Discord and Notion are not implemented in this build. Connect those services through a reviewed MCP server. External tool results stay tainted and every side effect passes through ORCA policy.</p>`;
 }
 async function router() {
+  const [evaluation,agentsData,capabilities]=await Promise.all([api("/route/evaluate"),api("/agents"),api("/capabilities")]);
   $("#content").innerHTML =
     head(
       "Router analytics",
       "Inspect the current local retrieval backend and preview a route.",
     ) +
-    `<div class="overview-grid"><div class="panel"><div class="panel-head"><span class="panel-title">Current backend</span><span class="status-pill">BM25 RETRIEVAL</span></div><div class="health-row"><span class="health-key">Selection mode</span><span class="health-value">Lexical term overlap</span></div><div class="health-row"><span class="health-key">Confidence</span><span class="health-value">Relative retrieval score</span></div><div class="health-row"><span class="health-key">Training model</span><span class="health-value">Not configured</span></div><div class="health-row"><span class="health-key">Catalog</span><span class="health-value">Live SQLite records</span></div></div><div class="panel"><div class="panel-title">Route preview</div><p class="panel-note">A task is matched to the current agent, skills, and top 15 tools.</p><textarea id="route-task" placeholder="Describe the work to route…" style="width:100%;min-height:80px;background:#111512;border:1px solid #363d37;color:#eee;padding:10px;margin-top:10px"></textarea><button class="button primary" id="route-btn" style="margin-top:8px">Preview route</button><div id="route-result"></div></div></div>`;
+    `<div class="overview-grid"><div class="panel"><div class="panel-head"><span class="panel-title">Live routing evaluation</span><span class="status-pill">${esc(evaluation.default)}</span></div><div class="health-row"><span class="health-key">Evaluation dataset</span><span class="health-value">${esc(evaluation.dataset)} · ${evaluation.count} cases</span></div><div class="health-row"><span class="health-key">Classification accuracy</span><span class="health-value">${(evaluation.classification_accuracy*100).toFixed(1)}%</span></div><div class="health-row"><span class="health-key">Agent selection accuracy</span><span class="health-value">${(evaluation.agent_selection_accuracy*100).toFixed(1)}%</span></div><div class="health-row"><span class="health-key">Required tool recall</span><span class="health-value">${(evaluation.required_tool_recall*100).toFixed(1)}%</span></div><div class="health-row"><span class="health-key">Unavailable capability detection</span><span class="health-value">${(evaluation.unavailable_capability_detection*100).toFixed(1)}%</span></div><div class="health-row"><span class="health-key">Active agents / registered capabilities</span><span class="health-value">${agentsData.items.filter(a=>a.status==='active').length} / ${capabilities.items.length}</span></div><p class="panel-note">These values come from the daemon's bundled routing evaluation; they are not live task success rates.</p></div><div class="panel"><div class="panel-title">Route preview</div><p class="panel-note">A task is matched against available agents, skills, tools and models.</p><textarea id="route-task" placeholder="Describe the work to route…" style="width:100%;min-height:80px;background:#111512;border:1px solid #363d37;color:#eee;padding:10px;margin-top:10px"></textarea><button class="button primary" id="route-btn" style="margin-top:8px">Preview route</button><div id="route-result"></div></div></div>`;
   $("#route-btn").onclick = async () => {
     try {
       const d = await api("/route", {
@@ -416,27 +452,16 @@ async function router() {
   };
 }
 async function updates() {
+  const [status,providers,models]=await Promise.all([api("/status"),api("/providers"),api("/models")]);
   $("#content").innerHTML =
     head(
       "Updates",
       "Review component update policy. Model weights are never self-updated.",
     ) +
-    `<div class="panel">${[
-      ["Orchestra daemon", "0.1.0 · local build", "Notify"],
-      ["Dashboard", "0.1.0 · local build", "Notify"],
-      ["Router model", "No model installed", "Manual only"],
-      ["Third-party tools", "None detected", "Off"],
-    ]
-      .map(
-        (x) =>
-          `<div class="settings-row"><div><strong>${x[0]}</strong><small>${x[1]}</small></div><span class="badge amber">${x[2]}</span></div>`,
-      )
-      .join(
-        "",
-      )}<p class="panel-note" style="margin-top:14px">A signed update manifest, signature verification, side-by-side install, and rollback flow are not configured in this build.</p></div>`;
+    `<div class="panel"><div class="settings-row"><div><strong>Daemon version</strong><small>Reported by the running daemon</small></div><span>${esc(status.version)}</span></div><div class="settings-row"><div><strong>Provider profiles</strong><small>Persisted profiles; connection state is shown in Settings</small></div><span>${providers.items.length}</span></div><div class="settings-row"><div><strong>Discovered model records</strong><small>Persisted model catalog</small></div><span>${models.items.length}</span></div><p class="panel-note" style="margin-top:14px">No update manifest or update installation API is implemented, so update availability and rollback are not reported here.</p></div>`;
 }
 async function settings() {
-  const [s, p, modelCatalog] = await Promise.all([api("/settings"), api("/providers"), api("/models")]);
+  const [s, p, modelCatalog, policy] = await Promise.all([api("/settings"), api("/providers"), api("/models"),api("/policy")]);
   const localOnly = (() => { const row=s.items.find(x=>x.key==="local_only"); try{return JSON.parse(row?.value||"false")===true;}catch{return row?.value==="true";} })();
   const discoveredModels=modelCatalog.items.map(model=>{let tests={};try{tests=JSON.parse(model.capability_test_results||"{}");}catch{}return {...model,testSummary:Object.entries(tests).filter(([,result])=>!result.skipped).map(([name,result])=>`${name} ${result.passed?'pass':'fail'}`).join(', ')||'not verified'};});
   $("#content").innerHTML =
@@ -445,21 +470,19 @@ async function settings() {
       "Runtime preferences, provider profiles, and safety controls.",
       button("Add provider", "create-provider", "primary"),
     ) +
-    `<div class="panel"><div class="panel-head"><span class="panel-title">Provider profiles</span><span class="panel-note">Secrets stored in the OS credential vault; values never returned by the API</span></div>${p.items.length ? p.items.map((x) => `<div class="settings-row"><div><strong>${esc(x.name)} ${x.id === p.defaultId ? '<span class="badge green">DEFAULT</span>' : ""}</strong><small>${esc(x.type)} · ${esc(x.model)} · API key ${x.masked_key ? esc(x.masked_key) : "not configured"} · ${x.timeout_ms} ms timeout · ${x.input_tokens + x.output_tokens} tokens used${x.last_tested_at ? ` · tested ${esc(x.last_tested_at)} · ${x.last_latency_ms} ms` : ""}${x.last_error ? ` · ${esc(x.last_error)}` : ""}</small></div><span><button class="table-action" data-action="provider-edit" data-id="${esc(x.id)}">Edit</button><button class="table-action" data-action="provider-test" data-id="${esc(x.id)}">Test</button><button class="table-action" data-action="provider-discover" data-id="${esc(x.id)}">Discover models</button><button class="table-action" data-action="provider-verify" data-id="${esc(x.id)}">Verify model</button><button class="table-action" data-action="provider-default" data-id="${esc(x.id)}">Set default</button><button class="table-action" data-action="provider-delete" data-id="${esc(x.id)}">Remove</button></span></div>`).join("") : '<p class="panel-note">No saved provider profiles. ORCA uses the deterministic mock provider until one is configured.</p>'}${discoveredModels.length?'<h3>Discovered models</h3>'+discoveredModels.map(m=>`<div class="settings-row"><div><strong>${esc(m.display_name||m.model_id)}</strong><small>${esc(m.local_or_remote||'provider classified')} · ${esc(m.model_family||'family unknown')} · context ${m.context_window||'unknown'} · tools ${m.supports_tools===true?'declared':m.supports_tools===false?'not declared':'unknown'} · ${esc(m.capability_verification||'capabilities unverified')} · tests: ${esc(m.testSummary)}</small></div><span class="badge ${m.availability==='available'?'green':'amber'}">${esc(m.availability||'unknown')}</span></div>`).join(''):'<p class="panel-note">No model discovery results yet. Use Discover models on an enabled profile.</p>'}</div><div class="panel" style="margin-top:12px"><div class="settings-row"><div><strong>Local-only inference</strong><small>Rejects assigned and automatic remote model calls. Ollama and mock remain available.</small></div><label><input id="local-only" type="checkbox" ${localOnly?'checked':''}> Enabled</label></div><div class="settings-row"><div><strong>Router backend</strong><small>Local lexical retrieval over active catalog</small></div><span class="badge green">bm25</span></div><div class="settings-row"><div><strong>Autonomy mode</strong><small>Proposals require human review</small></div><select class="select" id="autonomy"><option>suggest</option><option>manual</option><option>off</option></select></div>${[
-      ["read", "allow"],
-      ["write", "ask"],
-      ["exec", "ask"],
-      ["screen", "ask"],
-      ["network", "ask"],
+    `<div class="panel"><div class="panel-head"><span class="panel-title">Provider profiles</span><span class="panel-note">Secrets stored in the OS credential vault; values never returned by the API</span></div>${p.items.length ? p.items.map((x) => `<div class="settings-row"><div><strong>${esc(x.name)} ${x.id === p.defaultId ? '<span class="badge green">DEFAULT</span>' : ""}</strong><small>${esc(x.type)} · ${esc(x.model)} · API key ${x.masked_key ? esc(x.masked_key) : "not configured"} · ${x.timeout_ms} ms timeout · ${x.input_tokens + x.output_tokens} tokens used${x.last_tested_at ? ` · tested ${esc(x.last_tested_at)} · ${x.last_latency_ms} ms` : ""}${x.last_error ? ` · ${esc(x.last_error)}` : ""}</small></div><span><button class="table-action" data-action="provider-edit" data-id="${esc(x.id)}">Edit</button><button class="table-action" data-action="provider-test" data-id="${esc(x.id)}">Test</button><button class="table-action" data-action="provider-discover" data-id="${esc(x.id)}">Discover models</button><button class="table-action" data-action="provider-verify" data-id="${esc(x.id)}">Verify model</button><button class="table-action" data-action="provider-default" data-id="${esc(x.id)}">Set default</button><button class="table-action" data-action="provider-delete" data-id="${esc(x.id)}">Remove</button></span></div>`).join("") : '<p class="panel-note">No saved provider profiles. ORCA uses the deterministic mock provider until one is configured.</p>'}${discoveredModels.length?'<h3>Discovered models</h3>'+discoveredModels.map(m=>`<div class="settings-row"><div><strong>${esc(m.display_name||m.model_id)}</strong><small>${esc(m.local_or_remote||'provider classified')} · ${esc(m.model_family||'family unknown')} · context ${m.context_window||'unknown'} · tools ${m.supports_tools===true?'declared':m.supports_tools===false?'not declared':'unknown'} · ${esc(m.capability_verification||'capabilities unverified')} · tests: ${esc(m.testSummary)}</small></div><span class="badge ${m.availability==='available'?'green':'amber'}">${esc(m.availability||'unknown')}</span></div>`).join(''):'<p class="panel-note">No model discovery results yet. Use Discover models on an enabled profile.</p>'}</div><div class="panel" style="margin-top:12px"><div class="settings-row"><div><strong>Local-only inference</strong><small>Rejects assigned and automatic remote model calls. Ollama and mock remain available.</small></div><label><input id="local-only" type="checkbox" ${localOnly?'checked':''}> Enabled</label></div><div class="settings-row"><div><strong>Router backend</strong><small>Local lexical retrieval over active catalog</small></div><span class="badge green">bm25</span></div><div class="settings-row"><div><strong>Autonomy mode</strong><small>Proposals require human review</small></div><select class="select" id="autonomy">${["assisted","supervised","autonomous"].map(mode=>`<option value="${mode}" ${policy.policy.autonomy_mode===mode?"selected":""}>${mode}</option>`).join("")}</select></div>${[
+      ...["read","write","exec","screen","network"].map(k=>[k,policy.policy.tiers?.[k]||"default"]),
     ]
       .map(
         ([k, v]) =>
-          `<div class="settings-row"><div><strong>${k} permission</strong><small>Default policy tier</small></div><span class="badge ${v === "allow" ? "green" : "amber"}">${v}</span></div>`,
+          `<div class="settings-row"><div><strong>${k} permission tier</strong><small>Saved policy used by daemon tool decisions</small></div><select class="select" data-policy-tier="${k}">${["default","allow","ask","deny"].map(mode=>`<option ${v===mode?"selected":""}>${mode}</option>`).join("")}</select></div>`,
       )
       .join(
         "",
-      )}<div class="settings-row"><div><strong>Retention</strong><small>Run retention window</small></div><span>30 days</span></div><div class="settings-row"><div><strong>Stored preferences</strong><small>${s.items.length} local settings</small></div><span class="badge green">DIRECT LOCAL ACCESS</span></div></div>`;
+      )}<div class="settings-row"><div><strong>Dashboard authentication</strong><small>Session cookie with CSRF protection; credentials are local to this daemon</small></div><span class="badge green">ENABLED</span></div><div class="settings-row"><div><strong>Workspace</strong><small>${esc(policy.workspace)}</small></div><span class="badge">CONFIGURED</span></div><div class="settings-row"><div><strong>Stored preferences</strong><small>${s.items.length} local settings</small></div><span class="badge green">PERSISTED</span></div></div>`;
   $("#local-only").onchange=async e=>{try{await api("/settings/local_only",{method:"PUT",body:JSON.stringify({value:e.target.checked})});toast(e.target.checked?"Local-only inference enabled":"Local-only inference disabled");}catch(error){e.target.checked=!e.target.checked;toast(error.message);}};
+  $("#autonomy").onchange=async e=>{try{await api("/settings/autonomy_mode",{method:"PUT",body:JSON.stringify({value:e.target.value})});toast(`Autonomy mode set to ${e.target.value}`);}catch(error){toast(error.message);settings();}};
+  $$('[data-policy-tier]').forEach(select=>select.onchange=async()=>{const tiers={...policy.policy.tiers};if(select.value==="default")delete tiers[select.dataset.policyTier];else tiers[select.dataset.policyTier]=select.value;try{await api("/policy",{method:"PUT",body:JSON.stringify({policy:{...policy.policy,tiers}})});toast(`${select.dataset.policyTier} policy updated`);}catch(error){toast(error.message);settings();}});
 }
 async function handleAction(e) {
   const b = e.target.closest("[data-action]");
@@ -493,12 +516,17 @@ async function handleAction(e) {
     if (action === "delete-workflow") { await api(`/workflows/${id}`, {method:"DELETE"}); toast("Workflow deleted"); return render(); }
     if (action === "run-workflow") { const r=await api(`/workflows/${id}/run`,{method:"POST",body:"{}"}); toast(`Workflow queued · ${r.id}`); return render(); }
     if (action === "create-task") return showTaskDialog();
-    if (action === "create-agent" || action === "create-skill")
-      return toast(
-        "Library additions are proposed through the lifecycle workflow.",
-      );
+    if (action === "create-agent") return showAgentEditor();
+    if (action === "agent-edit") return showAgentEditor(id);
+    if (action === "agent-duplicate") { await api(`/agents/${encodeURIComponent(id)}/lifecycle`,{method:"POST",body:JSON.stringify({action:"duplicate"})});toast("Agent cloned as a draft");return agents(); }
+    if (action === "agent-lifecycle") { await api(`/agents/${encodeURIComponent(id)}/lifecycle`,{method:"POST",body:JSON.stringify({action:b.dataset.state})});toast(`Agent ${b.dataset.state}d`);return agents(); }
+    if (action === "agent-versions") { const versions=(await api(`/agents/${encodeURIComponent(id)}/versions`)).items; if(!versions.length)return toast("No saved versions");const selected=prompt(`Available versions: ${versions.map(v=>`${v.version} (${v.change_reason})`).join(", ")}\nEnter version number to roll back as a draft:`);if(selected===null)return;await api(`/agents/${encodeURIComponent(id)}/lifecycle`,{method:"POST",body:JSON.stringify({action:"rollback",version:Number(selected)})});toast("Agent rolled back as a draft");return agents(); }
+    if (action === "create-skill") return showSkillEditor();
+    if (action === "workflow-export") {const w=(await api("/workflows")).items.find(x=>x.id===id);if(!w)return toast("Workflow not found");download(JSON.stringify(w,null,2),`${w.id}.workflow.json`);return;}
     if (action === "request-approval") return showApprovalDialog();
     if (action === "add-memory") return showMemoryDialog();
+    if (action === "memory-delete") {if(!confirm("Delete this persisted memory record?"))return;await api(`/memories/${encodeURIComponent(id)}`,{method:"DELETE"});toast("Memory deleted");return memory();}
+    if (action === "memory-edit") {const row=(cached.memories||[]).find(x=>x.id===id);if(!row)return toast("Memory is not in the current page");return showMemoryDialog(row);}
     if (action === "connector-info") return showConnectorDialog();
     if (action === "connector-manage-mcp") return showMcpServerDialog((await api('/mcp/servers/'+encodeURIComponent(id))).item);
     if (action === "create-provider") return showProviderDialog();
@@ -550,8 +578,16 @@ async function handleAction(e) {
     toast(err.message);
   }
 }
+async function showAgentEditor(id=null) {
+  const profile=id?(await api(`/agents/${encodeURIComponent(id)}`)).item:(await api("/agents")).items.find(x=>x.id==="general");
+  const draft={...profile};
+  if(!id){draft.id="new_agent";draft.name="New agent";draft.role="generalist";draft.description="Describe the agent's job.";draft.status="draft";}
+  modal(id?"Edit agent profile":"Create agent profile",`<p class="panel-note">This saves a real profile. Editing returns it to draft status. Activation remains gated on permission review and passing evaluation results.</p><label>Agent profile JSON</label><textarea id="agent-profile-json" spellcheck="false" style="min-height:380px;font-family:monospace">${esc(JSON.stringify(draft,null,2))}</textarea><div class="dialog-foot"><button type="button" class="button" data-close>Cancel</button><button id="save-agent-profile" class="button primary">${id?"Save profile":"Create draft"}</button></div>`);
+  $("#save-agent-profile").onclick=async()=>{try{const value=JSON.parse($("#agent-profile-json").value);delete value.version;delete value.library_version;const result=await api(id?`/agents/${encodeURIComponent(id)}`:"/agents",{method:id?"PUT":"POST",body:JSON.stringify(value)});$("#dialog").close();toast(id?"Agent profile saved as draft":"Agent draft created");await agents();return result;}catch(error){toast(error.message);}};
+}
+function showSkillEditor(){const initial={id:"new_skill",name:"New skill",description:"Describe when this skill should be used.",version:"1.0.0",category:"general",instructions:"Add bounded instructions that use registered capabilities only.",tags:[],permissions:[],required_capabilities:[],required_tools:[],examples:[],input_expectations:[],output_expectations:[],test_cases:[],status:"draft",trusted:true,source:"local"};modal("Create skill draft",`<p class="panel-note">The daemon validates required capabilities and tools against the live registry.</p><label>Skill definition JSON</label><textarea id="skill-profile-json" spellcheck="false" style="min-height:360px;font-family:monospace">${esc(JSON.stringify(initial,null,2))}</textarea><div class="dialog-foot"><button type="button" class="button" data-close>Cancel</button><button id="save-skill-profile" class="button primary">Create draft</button></div>`);$("#save-skill-profile").onclick=async()=>{try{const value=JSON.parse($("#skill-profile-json").value);const result=await api("/skills",{method:"POST",body:JSON.stringify(value)});$("#dialog").close();toast("Skill draft created");await skills();return result;}catch(error){toast(error.message);}};}
 function infoDialog(kind, obj) {
-  const text = kind === "Skill" ? obj?.body : obj?.description;
+  const text = kind === "Skill" ? obj?.body : kind === "Agent" ? JSON.stringify({role:obj?.role,description:obj?.description,model:obj?.provider_name?`${obj.provider_name} · ${obj.provider_model}`:"Automatic routing",permission_tier:obj?.permission_tier,allowed_tools:obj?.allowed_tools,allowed_skills:obj?.allowed_skills,allowed_mcp_servers:obj?.allowed_mcp_servers,allowed_models:obj?.allowed_models,capabilities:obj?.capabilities,system_prompt:obj?.system_prompt},null,2) : obj?.description;
   modal(
     `${kind} details`,
     `${obj ? `<p class="panel-note">${esc(obj.id)} · ${esc(obj.status)}</p><div class="approval-content">${esc(text || "")}</div>` : "Record not found"}`,
@@ -692,21 +728,19 @@ function showApprovalDialog() {
     }
   };
 }
-function showMemoryDialog() {
+function showMemoryDialog(memoryRecord=null) {
   modal(
-    "Add memory",
-    `<form id="memory-form"><label>Scope</label><select name="scope" class="select"><option>workspace</option><option>private</option></select><label>Memory</label><textarea name="text" required maxlength="20000" placeholder="A durable fact for future local work"></textarea><div class="dialog-foot"><button type="button" class="button" data-close>Cancel</button><button class="button primary">Save memory</button></div></form>`,
+    memoryRecord?"Edit memory":"Add memory",
+    `<form id="memory-form">${memoryRecord?`<p class="panel-note">${esc(memoryRecord.scope)} scope · ${esc(memoryRecord.owner)} · provenance ${esc(memoryRecord.source||"unknown")}</p>`:`<label>Scope</label><select name="scope" class="select"><option>workspace</option><option>user</option></select>`}<label>Memory</label><textarea name="text" required maxlength="20000" placeholder="A durable fact for future local work">${esc(memoryRecord?.text||"")}</textarea><label>Expiry date (optional)</label><input type="date" name="expires_at" value="${esc(memoryRecord?.expires_at?.slice(0,10)||"")}"><label>Permissions (comma separated agent IDs; empty means default policy)</label><input name="permissions" value="${esc((memoryRecord?.permissions||[]).join(", "))}"><div class="dialog-foot"><button type="button" class="button" data-close>Cancel</button><button class="button primary">${memoryRecord?"Save changes":"Save memory"}</button></div></form>`,
   );
   $("#memory-form").onsubmit = async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
-      await api("/memories", {
-        method: "POST",
-        body: JSON.stringify({ scope: f.get("scope"), text: f.get("text") }),
-      });
+      const payload={text:f.get("text"),expires_at:f.get("expires_at")?new Date(`${f.get("expires_at")}T23:59:59.000Z`).toISOString():null,permissions:String(f.get("permissions")||"").split(",").map(x=>x.trim()).filter(Boolean)};
+      await api(memoryRecord?`/memories/${encodeURIComponent(memoryRecord.id)}`:"/memories", {method:memoryRecord?"PUT":"POST",body:JSON.stringify(memoryRecord?payload:{...payload,scope:f.get("scope")})});
       $("#dialog").close();
-      toast("Memory saved locally");
+      toast(memoryRecord?"Memory updated":"Memory saved locally");
       render();
     } catch (err) {
       toast(err.message);

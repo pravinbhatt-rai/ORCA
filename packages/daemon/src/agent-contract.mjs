@@ -1,4 +1,4 @@
-const TIERS = new Set(["read", "write", "exec", "screen", "network"]);
+const TIERS = new Set(["read", "write", "exec", "screen", "network", "high_impact"]);
 const ID = /^[a-z][a-z0-9_-]{1,40}$/;
 const list = (value) =>
   Array.isArray(value) &&
@@ -54,7 +54,7 @@ export const BUILTIN_AGENT_PROFILES = [
       "task.update",
     ],
     allowed_skills: ["incident-triage", "technical-research"],
-    permission_tier: "write",
+    permission_tier: "high_impact",
     delegation_policy: {
       enabled: true,
       max_depth: 3,
@@ -266,7 +266,7 @@ export const BUILTIN_AGENT_PROFILES = [
     capabilities: ["browser workflow analysis", "browser navigation", "browser interaction", "web research"],
     allowed_tools: [...sharedTools, "browser.navigate", "browser.read", "browser.extract", "browser.links", "browser.search_page", "browser.fill", "browser.form_context", "browser.submit", "browser.tabs", "browser.close_tab", "browser.screenshot", "browser.download", "web.search", "web.read", "web.sources"],
     allowed_skills: ["incident-triage"],
-    permission_tier: "write",
+    permission_tier: "high_impact",
   },
   {
     id: "mcp_integration",

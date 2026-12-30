@@ -4,7 +4,7 @@ Audit date: 2026-12-30. Tasks are ordered by the requested priorities. Existing 
 
 ## P0 — Security and core reliability
 
-1. **Add local identity and session isolation.** `server.mjs` currently relies on loopback/Host/Origin boundaries and a constant session identity. Add bootstrap authentication, expiring sessions, CSRF protection and principal-bound grants. Acceptance: unauthenticated reads and mutations fail; independent sessions cannot access each other's runs, messages, approvals or blackboard. Tests: full HTTP auth/CSRF matrix and browser session workflows.
+1. **Finish local identity and session isolation.** `server.mjs` now has bootstrap password authentication, expiring HttpOnly sessions, CSRF checks and loopback/Host validation. Persisted records are still shared across authenticated local sessions and the dashboard has no user/principal ACL model. Acceptance: independent principals cannot access each other's runs, messages, approvals or blackboard. Tests: multi-principal API and browser isolation matrix.
 2. **Finish durable run lifecycle recovery.** Encrypted approval checkpoints resume exact approved calls, while generic planner/worker calls do not. Persist lifecycle checkpoints, idempotency keys and startup reconciliation; abort and drain workers on shutdown. Acceptance: injected crash at each boundary produces a recoverable or terminal run without duplicate side effects. Tests: process-kill/restart around planning, worker, approval, tool execution and shutdown.
 3. **Harden filesystem operations and approval previews.** Recheck file identity/content at commit, use atomic safe replacement, and show the effective diff in approval UI. Acceptance: races and symlink swaps fail closed; displayed diff matches the resulting write. Tests: concurrent replacement, symlink race, cancellation and replay.
 4. **Complete secret/error leak coverage and MCP process supervision.** Keep public diagnostics fixed and redacted; sandbox trusted MCP processes and terminate descendants. Acceptance: secret corpus is absent from persisted logs/events/exports/errors; MCP child trees stop on cancel/timeout/shutdown. Tests: leak scans, malformed tool schemas, forked/hanging MCP fixture and OS matrix.
@@ -20,7 +20,7 @@ Audit date: 2026-12-30. Tasks are ordered by the requested priorities. Existing 
 ## P2 — Routing, agents, skills and dashboard
 
 10. **Build a measured routing pipeline and catalog.** Current routing is lexical and seeded specialist profiles are below requested large catalog targets. Add versioned agent/skill catalog and family-to-specialist selection. Acceptance: published benchmark corpus meets precision/recall and latency goals with safe fallback. Tests: golden routing set, duplicate/invalid catalog inputs and scale fixture.
-11. **Complete profile and run management UI.** Agent profile API exists, but the dashboard lacks full profile editing/version history and full artifact/message/approval flows. Acceptance: create/edit/disable/version profiles and operate run artifacts, approvals and blackboard from dashboard with persisted state. Tests: browser E2E across controls.
+11. **Complete profile and run management UI.** Dashboard now creates/edits/clones/archives/restores agent profiles and exposes history rollback. Run inspector renders persisted events, subtasks, blackboard and artifacts. Activation remains gated because no agent evaluation runner is connected; profile management and run inspector lack full browser E2E coverage. Acceptance: activation uses real passing evaluation records and every control is exercised through browser tests. Tests: browser E2E across controls and persistence.
 12. **Complete browser acceptance coverage and optional desktop decision.** Playwright browser tools now execute behind scoped grants, with isolated sessions, bounded networking, source provenance and form-context-bound approval. Remaining acceptance: crash/restart, popup, cancellation, prompt-injection, DNS-rebinding and full approval-through-HTTP tests. Desktop interaction remains absent and must stay disabled unless a separately approved adapter is implemented.
 
 ## P3 — Connectors, desktop automation and external tools
@@ -156,7 +156,7 @@ See [`COLLABORATION.md`](COLLABORATION.md) for the Phase 3 implementation and it
 
 ### 15. Complete every dashboard control and accessibility behavior
 
-- **Current status:** PARTIAL. Workflow, provider, tasks, run actions work; agent/skill create, connector, update and several settings controls are display-only; no browser harness.
+- **Current status:** PARTIAL. Agent create/edit/clone/lifecycle/version rollback, skill draft creation, provider, tasks, workflow export, policy tiers, local-only mode, MCP and memory controls use daemon APIs. Agent activation, password rotation, native OAuth connector setup and updater actions remain unavailable. Accessibility and full page/action browser coverage are outstanding.
 - **Files:** `packages/dashboard/public/index.html`, `app.js`, API endpoints.
 - **Work:** Wire supported actions or visibly disable; add data-driven settings; expose actual results and errors; semantic labels, keyboard/focus and responsive layout.
 - **Acceptance:** Every control maps to a tested persisted change or an explicit unavailable view; no fake success states.
@@ -164,7 +164,7 @@ See [`COLLABORATION.md`](COLLABORATION.md) for the Phase 3 implementation and it
 
 ### 16. Implement robust collections and export
 
-- **Current status:** PARTIAL. API caps each read at 250 and dashboard filters loaded rows; no cursor/filter/search backend, export is first 250 each.
+- **Current status:** PARTIAL. Collection and run pages request 100 rows and expose offset-based previous/next navigation; API caps reads at 250. Memory search uses the daemon search endpoint. Large-scale indexing, cursor pagination, virtualized rows, exhaustive search/filter coverage and complete exports remain open.
 - **Files:** `server.mjs:261,325–326,418`; `app.js` collection and audit.
 - **Work:** Stable cursor pagination, filters, bounded counts, indexes, complete export manifest/checksum.
 - **Acceptance:** Large fixture pages without duplicate/omitted rows and export signals exact coverage.
@@ -228,3 +228,46 @@ The core Phase 4 and Phase 5 items now have implementation and focused coverage.
 | PH6-04 resolver rebinding and approval binding | `resolvePublicHost`, `formContext`, `submit`, ToolRegistry | browser unit, ToolRegistry and dashboard E2E | PASS | Private-host override is test/development only. |
 | PH6-05 hostile-page containment | Runtime untrusted wrapper, browser allowlist and proxy/download policy | browser unit, dashboard E2E, core trust-boundary test | PASS | Fixture coverage is not a public-site penetration test. |
 | PH6-06 source-backed completion | `readSource`, `verifyTaskResult` | browser unit and dashboard E2E | PASS | Semantic claim support remains a limitation. |
+
+
+## Phase 7 dashboard status
+
+| Requirement | Implementation location | Test location | Result | Remaining limitations |
+|---|---|---|---|---|
+| PH7-01 dashboard authentication, CSRF, Host and CSP | `server.mjs` auth/session/request boundary; `dashboard/public/app.js` login | `dashboard-auth.test.mjs`, `dashboard-operations.integration.test.mjs`, `server.test.mjs` | PARTIAL | Auth required for APIs; local authenticated sessions still share records; no WebSocket endpoint exists. |
+| PH7-02 real overview health and events | `server.mjs:/api/overview`; `dashboard/public/app.js:overview` | Dashboard API/E2E suite | PARTIAL | Counts and provider/MCP/connector/audit records are live; agent completion ratio is derived from persisted terminal runs. There is no independent evaluation success metric or complete model latency rollup. |
+| PH7-03 agent management | `server.mjs:/api/agents`; `dashboard/public/app.js:agents/showAgentEditor` | API integration tests | PARTIAL | Profile CRUD/lifecycle/history actions are wired; activation has no real evaluation runner and dashboard E2E is incomplete. |
+| PH7-04 run inspector and collaboration | `server.mjs:/api/canvas`, run subtask/event/blackboard/artifact routes; `dashboard/public/app.js:canvas/inspectRun` | `browser-dashboard.integration.test.mjs` and integration suite | PARTIAL | Uses persisted execution data; not all event types and views have dashboard E2E evidence. |
+| PH7-05 provider/model and MCP/connector centres | provider, model, MCP, connector APIs; dashboard settings/tools/connectors | daemon integration tests | PARTIAL | Provider and MCP operations exist; native OAuth connectors are not implemented. |
+| PH7-06 memory explorer and workflow centre | memory CRUD/search and workflow APIs; dashboard memory/canvas | `dashboard-auth.test.mjs`, `dashboard-operations.integration.test.mjs`, workflow/browser integration | PARTIAL | Search/edit/delete/expiry/permissions and saved workflow export are wired; large lists are not virtualized. |
+| PH7-07 real-time, pagination and scale | run SSE replay; paged collection and run views | existing SSE/runtime tests; dashboard E2E | PARTIAL | EventSource reconnects with persisted run replay; no WebSocket path and no hundreds/thousands-scale benchmark. |
+
+## Phase 8 — Security, autonomy and governance (PARTIAL)
+
+| Priority | Implementation task | Current evidence / acceptance test |
+|---|---|---|
+| P0 | Audit every side-effecting connector and tool path for central policy dispatch; enumerate required permission tiers and test attempts to bypass. | Runtime/ToolRegistry policy tests pass; full repository-wide bypass proof remains open. |
+| P0 | Finish sandbox support with tested macOS/Linux isolation, descendant cleanup, CPU/process/memory limits, and environment filtering. | macOS `sandbox-exec` aborts on this host and ORCA fails closed; Linux bwrap is unverified here. |
+| P0 | Add adversarial tests for traversal/symlinks, SSRF/rebinding, secret exfiltration, cross-agent/workspace access, forged MCP results, CSRF, and approval replay. | Current point tests cover some policy/approval/browser cases; required matrix is incomplete. |
+| P0 | Protect audit provenance against direct database tampering or document/verify the host threat boundary. | SQLite update/delete triggers tested; direct file access remains outside protection. |
+| P1 | Add field-level data classification/taint propagation and independent content validators for research, email, document and connector inputs. | Runtime currently distinguishes untrusted turns; semantic prompt-injection resistance is not proven. |
+| P2 | Build deterministic skill evaluation and safe activation/rollback. | Activation is deliberately disabled with HTTP 501 until an evaluator exists; caller-supplied pass claims are rejected. |
+| P2 | Expand deterministic agent evaluation with independent correctness/evidence validators, user correction capture, and benchmarks. | Persisted run-derived metrics gate agent activation; correctness and user corrections are marked unverified/unavailable. |
+| P2 | Finish proposal review and application workflow with immutable diff, tests, atomic versioning, rollback, and no permission widening. | Proposal API validates evidence/diff/risks/tests and rejects widening; review UI and apply pipeline remain incomplete. |
+| P3 | Verify autonomy-mode behavior across all connector classes and ensure only explicit low-risk grants auto-run. | Core policy matrix and dashboard settings are covered; complete connector matrix remains open. |
+
+Do not mark Phase 8 complete until these P0 gates pass and the remaining P1–P3 acceptance evidence is recorded. Details: [`PHASE8_SECURITY_GOVERNANCE.md`](./PHASE8_SECURITY_GOVERNANCE.md).
+
+## Phase 9 — Quality engineering and production reliability (PARTIAL)
+
+| Area | Evidence | Status / open work |
+|---|---|---|
+| Test pyramid | Unit/contract tests and local provider, MCP, workflow, collaboration, security, browser/dashboard E2E integration tests are in `packages/daemon/test`; `npm run test:unit` and `npm run test:integration` partition entry points. | PARTIAL: no complete daemon crash, provider/Ollama restart, SQLite corruption/contention, full connector recovery, or all-dashboard reconnect matrix. |
+| Deterministic mode | Mock providers, fake MCP and HTTP servers, SQLite fixtures, controlled browser sites; required `npm test` uses no paid API. | PARTIAL: optional external web test is skipped without `ORCA_EXTERNAL_TESTS=1`; live model/GPU runs are not required. |
+| Task evaluation | `benchmarks/tasks.json`, `scripts/evaluate-routing.mjs`, `benchmark.test.mjs`. | PARTIAL: static smoke only; 2026-12-30 run measured 20% expected-agent match, 60% expected-tool recall, 100% for one policy case. It does not execute agents or measure correctness/completion/delegation. |
+| Model evaluation | Existing provider protocol tests use deterministic fixture servers. | OPEN: no actual local model comparison against ORCA workloads, independent correctness validation, throughput or memory profile. |
+| Performance | `scripts/performance.mjs` records local plan construction and in-memory SQLite baselines in `docs/VERIFICATION_REPORT.md`. | PARTIAL: no daemon/model/MCP/dashboard/disk-backed contention or scale measurements; no SLOs or improvements claimed. |
+| CI/CD | `.github/workflows/ci.yml` runs lint, typecheck, build, deterministic tests, package validation, routing/performance harness and npm audit. | PARTIAL: Linux CI is configured; native macOS/Linux/Windows secret stores, live providers and GPU checks are environment specific and remain optional. |
+| Single release verification | `npm run verify` writes environment, commit, timestamp, command statuses, test skips, audit output, baseline and backlog details. | PASS for report generation. The command exits nonzero while any open implementation backlog items remain, as intended. |
+
+See [`QUALITY_ENGINEERING.md`](./QUALITY_ENGINEERING.md) for command semantics, result interpretation and the remaining reliability matrix.

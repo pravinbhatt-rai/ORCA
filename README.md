@@ -13,7 +13,7 @@ npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The loopback dashboard opens directly without a login token. State is stored in `~/.orchestra/orchestra.sqlite`; set `ORCHESTRA_HOME` to use another private data directory and `ORCHESTRA_PORT` to choose another port.
+Open `http://127.0.0.1:4173` and sign in with the password in `~/.orchestra/dashboard.password`. Set `ORCHESTRA_HOME` to use another private data directory, `ORCHESTRA_DASHBOARD_PASSWORD` to provide a password directly, and `ORCHESTRA_PORT` to choose another port. API mutations require the dashboard session's CSRF token.
 
 Use **New run** to route a task, create a persisted run, build a validated worker plan, and inspect its dependency stages, live worker events, shared blackboard, and final result. Independent stages run up to three workers concurrently; prerequisite stages wait for dependencies. Workers can send run-scoped messages and publish/read shared state. The default provider is deterministic mock mode, clearly distinct from a real model response. Cloud keys are optional.
 
@@ -32,7 +32,7 @@ npm test
 npm run verify
 ```
 
-`npm run verify` rebuilds, runs the core security tests, and checks the tracked implementation backlog. It exits nonzero while any tracked requirement remains open, and writes [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md) with command output and the outstanding items. External providers and integrations are reported as unavailable until implemented and configured.
+`npm run verify` runs syntax lint, typecheck, build, all tests, dependency audit, package validation, deterministic routing evaluation, a local performance baseline, the native secret-store check, and the tracked implementation backlog gate. It exits nonzero while any tracked requirement remains open, and writes [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md) with command output, skipped checks, environment, commit and timestamp. The routing and performance harnesses explicitly identify what they do not measure. See [`docs/QUALITY_ENGINEERING.md`](docs/QUALITY_ENGINEERING.md) for the test pyramid, benchmark interpretation, and remaining reliability work.
 
 ## Architecture
 
@@ -51,6 +51,6 @@ ORCA can connect explicitly trusted stdio or Streamable HTTP MCP servers, import
 
 ## Intelligence and persistent workflows
 
-ORCA now includes local deterministic/BM25 task routing, capability inventory, scoped memory retrieval, reviewed agent/skill lifecycle operations, versioned Ollama/OpenAI-compatible embeddings, and golden-set route evaluation. Persistent workflows support validated DAGs, bounded loops, conditional branches, persisted task transitions, restart blocking for ambiguous in-flight work, pause/resume/cancel/retry controls, exact-context approval records, deterministic completion checks, and workspace-confined artifact metadata. See [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md) and [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for exact implementation status and remaining gaps.
+ORCA now includes local deterministic/BM25 task routing, capability inventory, scoped memory retrieval, reviewed agent/skill lifecycle operations, and versioned Ollama/OpenAI-compatible embeddings. Its Phase 9 routing smoke benchmark measures selection and policy decisions only; it does not execute models or agents. Persistent workflows support validated DAGs, bounded loops, conditional branches, persisted task transitions, restart blocking for ambiguous in-flight work, pause/resume/cancel/retry controls, exact-context approval records, deterministic completion checks, and workspace-confined artifact metadata. See [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md), and [docs/QUALITY_ENGINEERING.md](docs/QUALITY_ENGINEERING.md) for exact implementation status and remaining gaps.
 
 Workflow templates only show as available when their required agent, tool and capability implementations are registered. A workflow node cannot pass its structured-result criterion on plain prose alone. Generated document/image formats, local-model classification, compensation actions, generic mid-task restart continuation, and complete multi-user isolation are not currently implemented.

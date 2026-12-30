@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 test('local API protects data and binds approval to exact arguments',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'orchestra-test-'));
   const port=31000+Math.floor(Math.random()*15000);
-  const child=spawn(process.execPath,['packages/daemon/src/server.mjs'],{env:{...process.env,ORCHESTRA_HOME:dir,ORCHESTRA_PORT:String(port)},stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,['packages/daemon/src/server.mjs'],{env:{...process.env,ORCHESTRA_HOME:dir,ORCHESTRA_PORT:String(port),ORCHESTRA_TEST_AUTH_BYPASS:"1"},stdio:['ignore','pipe','pipe']});
   let output='',errors=''; child.stdout.on('data',c=>output+=c.toString());child.stderr.on('data',c=>errors+=c.toString());
   t.after(async()=>{child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));await rm(dir,{recursive:true,force:true})});
   const base=`http://127.0.0.1:${port}`;
@@ -30,7 +30,7 @@ test('local API protects data and binds approval to exact arguments',async t=>{
   const directLoopback=await fetch(base+'/api/policy',{method:'PUT',headers:{'content-type':'application/json'},body:'{}'});assert.equal(directLoopback.status,200);
   assert.equal((await fetch(base+'/api/status',{headers:{cookie}})).status,200);
   const providers=await fetch(base+'/api/providers',{headers:{cookie}});assert.equal(providers.status,200);assert.deepEqual((await providers.json()).items,[]);
-  const policyResponse=await fetch(base+'/api/policy',{headers:{cookie}});assert.equal(policyResponse.status,200);assert.deepEqual((await policyResponse.json()).policy,{tiers:{},tools:{},workspaces:{},sessionTools:{}});
+  const policyResponse=await fetch(base+'/api/policy',{headers:{cookie}});assert.equal(policyResponse.status,200);assert.deepEqual((await policyResponse.json()).policy,{tiers:{},tools:{},workspaces:{},autonomy_mode:'supervised'});
   const invalidPolicy=await fetch(base+'/api/policy',{method:'PUT',headers:auth,body:JSON.stringify({policy:{tiers:{write:'sometimes'}}})});assert.equal(invalidPolicy.status,400);
   const savedPolicy=await fetch(base+'/api/policy',{method:'PUT',headers:auth,body:JSON.stringify({policy:{tiers:{write:'deny'}}})});assert.equal(savedPolicy.status,200);assert.equal((await savedPolicy.json()).policy.tiers.write,'deny');
   const bad=await fetch(base+'/api/no-such-route',{headers:{cookie}});const badBody=await bad.json();assert.equal(bad.status,404);assert.ok(badBody.error.requestId);assert.equal(badBody.error.code,'NOT_FOUND');assert.ok(badBody.error.suggestion);
@@ -130,7 +130,7 @@ test('pending approval survives a daemon restart and resumes the same worker tur
   await new Promise(resolve=>fakeProvider.listen(providerPort,'127.0.0.1',resolve));
   let daemon;
   const start=async()=>{
-    daemon=spawn(process.execPath,['packages/daemon/src/server.mjs'],{env:{...process.env,ORCHESTRA_HOME:dataDir,ORCHESTRA_WORKSPACE:workspace,ORCHESTRA_PORT:String(daemonPort),ORCHESTRA_PROVIDER:'openai-compatible',ORCHESTRA_BASE_URL:`http://127.0.0.1:${providerPort}`,ORCHESTRA_MODEL:'fixture-model'},stdio:['ignore','pipe','pipe']});
+    daemon=spawn(process.execPath,['packages/daemon/src/server.mjs'],{env:{...process.env,ORCHESTRA_HOME:dataDir,ORCHESTRA_WORKSPACE:workspace,ORCHESTRA_PORT:String(daemonPort),ORCHESTRA_TEST_AUTH_BYPASS:"1",ORCHESTRA_PROVIDER:'openai-compatible',ORCHESTRA_BASE_URL:`http://127.0.0.1:${providerPort}`,ORCHESTRA_MODEL:'fixture-model'},stdio:['ignore','pipe','pipe']});
     let output='';daemon.stdout.on('data',chunk=>output+=chunk.toString());daemon.stderr.on('data',chunk=>output+=chunk.toString());
     const base=`http://127.0.0.1:${daemonPort}`;let ready=false;
     for(let i=0;i<100;i++){try{if((await fetch(base+'/api/status')).status===200){ready=true;break}}catch{}await new Promise(resolve=>setTimeout(resolve,25));}

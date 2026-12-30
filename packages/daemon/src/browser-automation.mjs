@@ -175,8 +175,8 @@ async function raceSignal(promise, signal, onAbort = () => {}) {
       promise,
       new Promise((_, reject) => {
         abort = () => {
-          onAbort();
           reject(new Error("Browser operation cancelled."));
+          onAbort();
         };
         signal.addEventListener("abort", abort, { once: true });
       }),
@@ -489,14 +489,10 @@ export class BrowserAutomation {
       page = await this.createPage(session);
       tab_id = session.lastPageId;
     }
-    await raceSignal(
-      page.goto(parsed.toString(), {
-        waitUntil: "domcontentloaded",
-        timeout: Math.min(30000, Math.max(1000, timeout_ms)),
-      }),
-      scope.signal,
-      () => page.close().catch(() => {}),
-    );
+    const navigationTimeout=Math.min(30000,Math.max(1000,timeout_ms));let timeoutHandle,expired=false;
+    try{await Promise.race([raceSignal(page.goto(parsed.toString(),{waitUntil:"domcontentloaded",timeout:navigationTimeout+250}),scope.signal,()=>page.close().catch(()=>{})),new Promise((_,reject)=>{timeoutHandle=setTimeout(()=>{expired=true;reject(new Error(`Browser navigation timed out after ${navigationTimeout} ms.`));page.close().catch(()=>{});},navigationTimeout);})]);}
+    catch(error){if(expired)throw new Error(`Browser navigation timed out after ${navigationTimeout} ms.`);throw error;}
+    finally{clearTimeout(timeoutHandle);}
     const title = await page.title().catch(() => ""),
       snapshot = await page
         .locator("body")
@@ -913,7 +909,7 @@ export class BrowserAutomation {
       description,
       parameters,
       executor,
-      { tier = "read", risk = "read" } = {},
+      { tier = "read", risk = "read", requiredTiers = [] } = {},
     ) =>
       registry.register(
         {
@@ -921,6 +917,7 @@ export class BrowserAutomation {
           description,
           tier,
           risk,
+          requiredTiers,
           source: "browser",
           parameters,
           allowedAgents: [
@@ -1042,7 +1039,7 @@ export class BrowserAutomation {
         additionalProperties: false,
       },
       (args, scope) => this.fill(args, scope),
-      { tier: "write", risk: "write" },
+      { tier: "write", risk: "write", requiredTiers: ["network"] },
     );
     define(
       "browser.form_context",
@@ -1101,6 +1098,7 @@ export class BrowserAutomation {
         additionalProperties: false,
       },
       (args, scope) => this.screenshot(args, scope),
+      { tier: "screen", risk: "screen" },
     );
     define(
       "browser.download",
@@ -1115,7 +1113,7 @@ export class BrowserAutomation {
         additionalProperties: false,
       },
       (args, scope) => this.download(args, scope),
-      { tier: "write", risk: "write" },
+      { tier: "write", risk: "write", requiredTiers: ["network"] },
     );
     define(
       "web.search",

@@ -11,7 +11,12 @@
     "build": "node --check packages/daemon/src/server.mjs && node --check packages/daemon/src/core.mjs && node --check packages/daemon/src/errors.mjs && node --check packages/daemon/src/llm.mjs && node --check packages/daemon/src/runtime.mjs && node --check packages/daemon/src/agent-contract.mjs && node --check packages/daemon/src/intelligence.mjs && node --check packages/daemon/src/skill-files.mjs && node --check packages/daemon/src/workflow-engine.mjs && node --check packages/daemon/src/browser-automation.mjs && node --check packages/daemon/src/tool-registry.mjs && node --check packages/daemon/src/migrations.mjs && node --check packages/daemon/src/checkpoint-store.mjs && node --check packages/daemon/src/secrets.mjs && node --check packages/daemon/src/connectors/mcp-manager.mjs && node --check packages/dashboard/public/app.js",
     "start": "node packages/daemon/src/server.mjs",
     "dev": "node --watch packages/daemon/src/server.mjs",
+    "lint": "node scripts/lint.mjs",
     "test": "node --test",
+    "test:unit": "node --test packages/daemon/test/agent-contract.test.mjs packages/daemon/test/core.test.mjs packages/daemon/test/errors.test.mjs packages/daemon/test/intelligence.test.mjs packages/daemon/test/llm.test.mjs packages/daemon/test/planner.test.mjs packages/daemon/test/secrets.test.mjs packages/daemon/test/tool-registry.test.mjs packages/daemon/test/workflow-engine.test.mjs packages/daemon/test/benchmark.test.mjs",
+    "test:integration": "node --test packages/daemon/test/browser-automation.test.mjs packages/daemon/test/browser-dashboard.integration.test.mjs packages/daemon/test/collaboration.integration.test.mjs packages/daemon/test/dashboard-auth.test.mjs packages/daemon/test/dashboard-operations.integration.test.mjs packages/daemon/test/intelligence.integration.test.mjs packages/daemon/test/mcp-manager.test.mjs packages/daemon/test/migrations.test.mjs packages/daemon/test/runtime.test.mjs packages/daemon/test/server.test.mjs",
+    "evaluate:routing": "node scripts/evaluate-routing.mjs",
+    "benchmark": "node scripts/performance.mjs",
     "typecheck": "npm run build",
     "verify": "node scripts/verify.mjs"
   },
