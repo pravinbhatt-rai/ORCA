@@ -42,3 +42,15 @@ test('registry binds execution grants to policy and exact arguments', async () =
   await registry.execute('sample.write', args, { authorization: grant });
   assert.equal(executions, 1);
 });
+
+test('registry execution grants are bound to the exact tool identity', async () => {
+  const read = { name: 'sample.read', description: 'read', tier: 'read', parameters: { type: 'object', properties: {}, additionalProperties: false } };
+  const write = { name: 'sample.write', description: 'write', tier: 'write', parameters: { type: 'object', properties: { value: { type: 'string' } }, required: ['value'], additionalProperties: false } };
+  let reads = 0, writes = 0;
+  const registry = new ToolRegistry([read, write], { 'sample.read': async () => { reads++; return {}; }, 'sample.write': async () => { writes++; return {}; } });
+  const args = { value: 'approved' }, { grant } = registry.authorize('sample.write', args, { mode: 'allow' });
+  await assert.rejects(registry.execute('sample.read', {}, { authorization: grant }), /not authorized/);
+  assert.equal(reads, 0);
+  await registry.execute('sample.write', args, { authorization: grant });
+  assert.equal(writes, 1);
+});

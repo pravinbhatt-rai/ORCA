@@ -1,12 +1,21 @@
-# Connectors
+# Connectors and MCP
 
-No provider connector is enabled in this foundation. In particular, there is no Gmail OAuth client, API call, token store, or refresh flow, so this build cannot access a Google account. The dashboard connector cards explain this state.
+## Universal MCP path
 
-For a future personal Gmail setup, create an OAuth client in a Google Cloud project, enable the Gmail API, keep client secrets outside the repository, and request read-only scopes first. Gmail send, modify, and archive scopes are sensitive/restricted; current Google verification and testing-mode rules must be checked against the official Google documentation at implementation time. This project does not assert a refresh-token lifetime because it has not verified or implemented that flow.
+The daemon uses the official `@modelcontextprotocol/sdk` client with stdio and Streamable HTTP transports. A server is created disabled and untrusted. After explicit trust and enablement, ORCA can test it, discover tools, and register each discovered capability as `mcp.<server_id>.<tool_name>` in the central `ToolRegistry`. Tool calls run through the same runtime policy and one-use authorization path as built-in tools.
 
-Manual checklist once implemented: create a dedicated OAuth client; configure callback to loopback; grant read-only scopes; verify displayed scopes; test search and thread read against a non-sensitive message; separately grant draft/write; inspect exact recipient, subject, and body before sending; verify revoke removes local access. Current real-account check: **not run; connector does not exist**.
-# MCP server support
+The API and Tools dashboard support server create/edit/delete, trust and enablement, connect/disconnect, test, refresh, tool inventory, and per-tool allow/deny grants. Grants can be scoped to agent, workspace and session, carry action and risk metadata, and be revoked. Server-level allowed-agent configuration remains available. Disconnected tools are marked unavailable and calls fail until the server reconnects. Stdio child processes run as the daemon's OS user; they are not sandboxed from that user. Streamable HTTP endpoints are URL-validated and redirects are rejected. Credentials are supplied by environment variable name and values are not persisted in connector configuration.
 
-The local daemon supports custom MCP servers over stdio. New entries are stored as untrusted and disabled; an operator must explicitly trust and enable one, select allowed agent IDs, and connect it. Imported tools use `mcp.<server>.<tool>` names and retain the configured risk tier. Environment variable names are allow-listed in configuration while values are read from the daemon environment and never persisted. The working directory is resolved inside the Orchestra workspace.
+The manager uses bounded initialization/discovery/call timeouts, retries initial connection attempts, monitors transport close/error, schedules bounded exponential reconnect with jitter, tracks active calls for cancellation, and stops clients/processes during shutdown. Tool schemas and permissions/provenance metadata are stored in the tool catalog. Tool outputs are wrapped as untrusted before returning to the model; policy checks still govern side effects.
 
-The implementation uses the official `@modelcontextprotocol/sdk`. The Tools & MCP page can add, trust/connect, disconnect, and remove a server. Current limits: Streamable HTTP transport and OAuth, exponential reconnect/backoff, management UI for editing grants after setup, and full plugin/service connectors are not implemented. See [IMPLEMENTATION_TODO.md](IMPLEMENTATION_TODO.md).
+Relevant code: `packages/daemon/src/connectors/mcp-manager.mjs`, `packages/daemon/src/tool-registry.mjs`, `packages/daemon/src/runtime.mjs`, MCP routes in `packages/daemon/src/server.mjs`, migration 13 in `packages/daemon/src/migrations.mjs`, and the Tools dashboard in `packages/dashboard/public/app.js`.
+
+## Connector model status
+
+Migration 13 extends the connector catalog with type, version, auth type, capabilities, configuration schema, scopes, latency and diagnostic fields, and adds scoped connector grant storage. `/api/connectors` reports discovered MCP connectors and built-in executable tools. This is a common inventory model, not yet a complete native connector SDK: built-in tools do not yet have independently configurable connector instances, and there is no OAuth/API-key connector lifecycle or native service adapter.
+
+GitHub, Gmail, Drive, Calendar, Slack, Discord, Notion, browser/search and generic API integrations are not implemented as native connectors. They can be reached through a compatible MCP server, but that does not mean ORCA has verified a particular third-party server, package, authentication flow, or service permission model. No native OAuth PKCE, secure refresh-token storage, scope review, refresh, or revocation UI exists. The connector dashboard reports these limits rather than claiming the integrations are connected.
+
+## Verification
+
+The automated MCP fixtures exercise stdio and Streamable HTTP, discovery, real central-runtime tool dispatch, taint wrapping, grant and policy enforcement, cancellation, disconnection, refresh and deletion. Reconnection scheduling and failure recovery do not yet have a dedicated deterministic recovery test. Tool collision, malformed remote schema, comprehensive schema-failure, and secret-leak tests remain incomplete. OAuth state/PKCE/refresh/revoke tests do not exist because the OAuth connector foundation is missing. No real external account or third-party MCP service was used.

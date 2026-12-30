@@ -2,9 +2,11 @@
 
 Orchestra is a local-first agent orchestration workbench. This repository contains a working Node.js service, SQLite-backed local state, a restrained web dashboard, a lexical catalog router, an approval queue, task board, memory notes, run inspector, and append-only audit records.
 
+Browser/web research uses an optional Playwright Chromium adapter. Install Chromium with `npx playwright install chromium`; see [docs/RESEARCH.md](docs/RESEARCH.md) for scope and security limitations. Desktop interaction is not implemented.
+
 ## Run locally
 
-Requirements: Node.js 22 or later. No npm packages or API keys are needed.
+Requirements: Node.js 22 or later and `npm install`. Cloud provider keys are optional. Browser tools require `npx playwright install chromium`.
 
 ```sh
 npm run build
@@ -13,7 +15,15 @@ npm start
 
 Open `http://127.0.0.1:4173`. The loopback dashboard opens directly without a login token. State is stored in `~/.orchestra/orchestra.sqlite`; set `ORCHESTRA_HOME` to use another private data directory and `ORCHESTRA_PORT` to choose another port.
 
-Use **New run** to route a task, create a persisted run, build a validated worker plan, and inspect its dependency stages, live worker events, shared blackboard, and final result. Independent stages run up to three workers concurrently; prerequisite stages wait for dependencies. Workers can send run-scoped messages and publish/read shared state. The default mock provider stays offline. To opt into a provider, set `ORCHESTRA_PROVIDER=openai-compatible`, `ORCHESTRA_BASE_URL`, `ORCHESTRA_MODEL`, and optionally `ORCHESTRA_API_KEY`; or set `ORCHESTRA_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. Environment variables are read at daemon startup. Read/list/search, task and memory actions, and git inspection tools are available. Filesystem writes pause for approval and return their result to the same model turn. Pending approvals and encrypted model/tool continuation state survive daemon restart; approval decisions remain bound to the original argument hash, and expired approvals are denied. Continuation encryption uses a random 32-byte key in the private `ORCHESTRA_HOME/checkpoint.key` file (mode 0600). Use **Router** to preview catalog selection, **Approvals** to review exact redacted arguments, and **Task board** to track work. The audit page exports local records as JSON.
+Use **New run** to route a task, create a persisted run, build a validated worker plan, and inspect its dependency stages, live worker events, shared blackboard, and final result. Independent stages run up to three workers concurrently; prerequisite stages wait for dependencies. Workers can send run-scoped messages and publish/read shared state. The default provider is deterministic mock mode, clearly distinct from a real model response. Cloud keys are optional.
+
+### Local Ollama
+
+Install Ollama and download a model that supports chat (and tool calling if agent tools are needed). Start the Ollama service, then add a provider in **Settings → Add provider** with type **Ollama native**, base URL `http://127.0.0.1:11434`, and the exact installed model ID. Use **Discover models** to refresh the persistent model catalog. The native adapter uses Ollama `/api/chat`, `/api/tags`, `/api/show`, `/api/version`, `/api/ps`, and `/api/embed`; local-only inference can be switched on in Settings to block remote providers. For example, after installing Ollama, run `ollama pull qwen2.5:7b`, then select `qwen2.5:7b` in the profile. ORCA does not install Ollama or download model weights.
+
+Existing environment configuration remains supported: `ORCHESTRA_PROVIDER=openai-compatible`, `ORCHESTRA_BASE_URL`, `ORCHESTRA_MODEL`, and optionally `ORCHESTRA_API_KEY`; or `ORCHESTRA_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`. Environment variables are read at daemon startup. OpenAI-compatible profiles support `/chat/completions` streaming and `/models` discovery when the endpoint implements those routes. No compatibility is inferred for tool or streaming behavior solely from a successful connection test.
+
+Read/list/search, task and memory actions, and git inspection tools are available. Filesystem writes pause for approval and return their result to the same model turn. Pending approvals and encrypted model/tool continuation state survive daemon restart; approval decisions remain bound to the original argument hash, and expired approvals are denied. Continuation encryption uses a random 32-byte key in the private `ORCHESTRA_HOME/checkpoint.key` file (mode 0600). Use **Router** to preview catalog selection, **Approvals** to review exact redacted arguments, and **Task board** to track work. The audit page exports local records as JSON.
 
 ## Verification
 
@@ -33,4 +43,14 @@ npm run verify
 
 See [BUILD_PROMPT.md](BUILD_PROMPT.md) and [ADDENDUM_PROMPT.md](ADDENDUM_PROMPT.md) for the full target system. This implementation is a working foundation, not a claim that all requested integrations and scale targets are already complete.
 
-The active requirements backlog is in [docs/IMPLEMENTATION_TODO.md](docs/IMPLEMENTATION_TODO.md); the full 50-area implementation audit and acceptance criteria are in [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md).
+The active requirements backlog is in [docs/IMPLEMENTATION_TODO.md](docs/IMPLEMENTATION_TODO.md); the implementation audit is in [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md). The current collaboration engine, permissions, recovery behavior, and limits are documented in [docs/COLLABORATION.md](docs/COLLABORATION.md), with the ordered work plan in [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md).
+
+## MCP and connectors
+
+ORCA can connect explicitly trusted stdio or Streamable HTTP MCP servers, import tools into its central registry, and grant selected tools to agents with workspace/session scopes. See [Connector and MCP status](docs/CONNECTORS.md) for setup, security boundaries, tested behavior, and native service integrations that are not yet implemented.
+
+## Intelligence and persistent workflows
+
+ORCA now includes local deterministic/BM25 task routing, capability inventory, scoped memory retrieval, reviewed agent/skill lifecycle operations, versioned Ollama/OpenAI-compatible embeddings, and golden-set route evaluation. Persistent workflows support validated DAGs, bounded loops, conditional branches, persisted task transitions, restart blocking for ambiguous in-flight work, pause/resume/cancel/retry controls, exact-context approval records, deterministic completion checks, and workspace-confined artifact metadata. See [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md) and [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for exact implementation status and remaining gaps.
+
+Workflow templates only show as available when their required agent, tool and capability implementations are registered. A workflow node cannot pass its structured-result criterion on plain prose alone. Generated document/image formats, local-model classification, compensation actions, generic mid-task restart continuation, and complete multi-user isolation are not currently implemented.

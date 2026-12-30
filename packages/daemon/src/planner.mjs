@@ -13,7 +13,7 @@ export function buildPlan(task, routedAgent, availableAgents) {
   const selected=[...new Set(items.map(x=>x.owner))];
   const done=new Set(),parallelGroups=[];while(done.size<items.length){const ready=items.filter(x=>!done.has(x.key)&&x.depends.every(d=>done.has(d)));if(!ready.length)break;parallelGroups.push(ready.map(x=>x.key));ready.forEach(x=>done.add(x.key));}
   const fallback=has('general')?'general':selected[0];
-  return {supervisor:has('planner')?'planner':fallback,items,selected,parallelGroups,risk:/send|delete|publish|purchase|payment/i.test(task)?'high':coding?'write':'read',explanation:`Selected ${selected.join(', ')} using task-category matches and the available agent catalog.`,fallback};
+  return {supervisor:has('supervisor')?'supervisor':has('planner')?'planner':fallback,items,selected,parallelGroups,risk:/send|delete|publish|purchase|payment/i.test(task)?'high':coding?'write':'read',explanation:`Selected ${selected.join(', ')} using task-category matches and the available agent catalog.`,fallback};
 }
 
 export function validatePlanOutput(text, availableAgents, fallbackAgent='general') {
@@ -29,5 +29,5 @@ export function validatePlanOutput(text, availableAgents, fallbackAgent='general
   }
   if(items.some(x=>x.depends.some(d=>!keys.has(d)||d===x.key)))return null;
   const done=new Set(),parallelGroups=[];while(done.size<items.length){const ready=items.filter(x=>!done.has(x.key)&&x.depends.every(d=>done.has(d)));if(!ready.length)return null;parallelGroups.push(ready.map(x=>x.key));ready.forEach(x=>done.add(x.key));}
-  return {supervisor:available.has('planner')?'planner':fallback,items,selected:[...new Set(items.map(x=>x.owner))],parallelGroups,risk:raw.risk==='high'?'high':raw.risk==='write'?'write':'read',explanation:typeof raw.explanation==='string'?raw.explanation.slice(0,1000):'LLM-generated plan constrained to available agents.',fallback,planner:'llm'};
+  return {supervisor:available.has('supervisor')?'supervisor':available.has('planner')?'planner':fallback,items,selected:[...new Set(items.map(x=>x.owner))],parallelGroups,risk:raw.risk==='high'?'high':raw.risk==='write'?'write':'read',explanation:typeof raw.explanation==='string'?raw.explanation.slice(0,1000):'LLM-generated plan constrained to available agents.',fallback,planner:'llm'};
 }

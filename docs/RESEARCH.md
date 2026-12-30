@@ -1,3 +1,43 @@
-# Research
+# Browser automation and web research
 
-No web-search provider, fetcher, agent-browser wrapper, browser-use sidecar, citations pipeline, or download quarantine is enabled. The `researcher` catalog entry is descriptive only. Web content must be treated as untrusted if a future research tool is added.
+## Implementation and engine choice
+
+ORCA uses the Playwright Node library with one Chromium engine. Browser Use is a separate Python/cloud-oriented stack, the official Playwright MCP integration adds a second server boundary and exposes broader browser scripting, and CDP is a lower-level protocol rather than a stable application API. The first-party adapter keeps browser actions in ORCA's central tool registry so each action gets an explicit agent grant, policy risk, audit record and one-use approval authorization.
+
+Decision references: [Playwright BrowserContext](https://playwright.dev/docs/api/class-browsercontext), [Playwright MCP](https://playwright.dev/docs/getting-started-mcp), [Browser Use MCP](https://docs.browser-use.com/open-source/mcp), and the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/).
+
+The daemon starts browser tools only when the installed Playwright Chromium executable is present. Install it with `npx playwright install chromium`. Browser sessions are isolated by run, agent and session ID; each session is limited to eight tabs. Browser contexts block service workers, and the adapter bounds navigation/network duration, response size and downloads.
+
+## Tools
+
+- `web.search` searches through the configured DuckDuckGo HTML endpoint. Search results are candidates, not evidence.
+- `web.read` opens a source and persists its URL, title, domain, retrieval time, available publication date, extracted visible text, source type, trust classification and content checksum. Its output includes the source ID.
+- `web.sources` lists source records for the current run.
+- `browser.navigate`, `browser.read`, `browser.extract`, `browser.links`, `browser.search_page`, `browser.tabs`, `browser.close_tab`, `browser.screenshot`, `browser.fill`, `browser.submit` and `browser.download` are agent-scoped browser tools. Page content is untrusted input; source trust is recorded as `untrusted_web`.
+
+Form fill never submits and is classified as a write-risk action because websites can autosave on input changes. `browser.form_context` returns the actual form URL, method, submit control and visible non-secret field values plus a context hash. `browser.submit` requires that snapshot and human-readable action summary, recomputes it immediately before clicking, and rejects a changed form. It is a `send` risk tool and must pass ORCA's approval mechanism, which binds approval to the exact argument hash. Downloads are limited to PDF, text, CSV, JSON and common raster image extensions, checked against MIME/signature where available, and capped at 20 MB. Files are saved below the configured workspace and recorded as artifacts. Password, file and hidden form fields are not filled. No arbitrary JavaScript evaluation tool is exposed.
+
+Research workflow templates schedule two independent researcher nodes when the corresponding profiles and tools are active, followed by a report node. `sources_cited` verification requires evidence objects with a claim, a recorded source ID and an excerpt that appears in that source's stored text; report nodes also require inline `[source:<id>]` markers. This checks source provenance and quotation presence, not whether an excerpt semantically proves the claim. Sources can be listed at `GET /api/runs/:id/sources`.
+
+## Network and privacy boundary
+
+URLs must be absolute HTTP(S), omit credentials and credential-like query parameter names. Public hostnames are resolved before navigation; private, loopback, link-local, reserved and non-global IPv6 ranges are rejected. Browser HTTP and HTTPS traffic passes through a local proxy that resolves and pins each destination address, rechecks redirects at connection time and restricts default ports. This mitigates DNS rebinding between validation and connection. `ORCA_BROWSER_ALLOW_PRIVATE_HOSTS` is an administrator-only development/test override for named hosts and must not be set in production.
+
+Browser contexts do not share cookies between agents/runs. ORCA does not import the user's browser profile or credentials. Network request bodies, page content and search queries are not intentionally written to audit logs; source text is stored with the run in the local database and should be treated as user data. Existing general event/export redaction still applies, but is not a guarantee that arbitrary page content is secret-free.
+
+## Desktop interaction
+
+Desktop automation is not implemented. The existing desktop catalog entry remains non-executable, desktop access is not started, and no screen is captured. A future desktop adapter must remain opt-in and require explicit approval for screen capture and interactive actions.
+
+## Phase 6 closure evidence
+
+| Requirement ID | Implementation location | Test location | Verification result | Remaining limitations |
+|---|---|---|---|---|
+| PH6-01 external research, redirects, source provenance | `packages/daemon/src/browser-automation.mjs`: `navigate`, `fetchPublic`, `readSource`; `packages/daemon/src/server.mjs`: `storeResearchSource`, `listResearchSources`, `/api/runs/:id/sources`; migration 19 | `packages/daemon/test/browser-automation.test.mjs`; `packages/daemon/test/browser-dashboard.integration.test.mjs` | PASS: live IANA navigation/extraction with `ORCA_EXTERNAL_TESTS=1`; deterministic redirect loop, HTTP failure and source persistence checks | Public sites can change; source quotes are checked for text presence, not semantic entailment. |
+| PH6-02 dashboard browser E2E | `packages/dashboard/public/app.js`: run dialog, run/approval views; daemon browser tool registration in `packages/daemon/src/server.mjs` | `packages/daemon/test/browser-dashboard.integration.test.mjs` | PASS: UI creates a run; browser session navigates and extracts; source-only run persists a source; approval gates submit; rejected target is visible in failure trace | E2E uses a local controlled fixture and deterministic fake model provider, not a live provider. |
+| PH6-03 popup, crash recovery and cancellation | `BrowserAutomation.session`, `createPage`, `start`, `navigate`, `close` in `packages/daemon/src/browser-automation.mjs` | `packages/daemon/test/browser-automation.test.mjs` | PASS: unexpected popup is closed; cancellation closes the operation; closed Chromium is relaunched and navigation works | Recovery starts a fresh context. Cookies, tabs and in-page state are intentionally not restored. |
+| PH6-04 resolver and approval target rebinding | `resolvePublicHost`, `proxyHttp`, `proxyConnect`, `formContext`, `submit`; `ToolRegistry.authorize/execute` | `packages/daemon/test/browser-automation.test.mjs`, `packages/daemon/test/tool-registry.test.mjs`; dashboard approval flow in `packages/daemon/test/browser-dashboard.integration.test.mjs` | PASS: DNS answer change to loopback is rejected; changed form action/context invalidates the approved hash; exact argument and tool-identity mismatch are rejected | Host allowlist overrides are intended only for controlled tests/development; URL target validation cannot prove the legitimacy of public content. |
+| PH6-05 hostile content and side-effect isolation | `runtime.mjs` wraps tool results via `wrapUntrusted`; browser proxy, download validation and `BrowserAutomation.submit` | `packages/daemon/test/browser-automation.test.mjs`; `packages/daemon/test/browser-dashboard.integration.test.mjs`; `packages/daemon/test/core.test.mjs` | PASS: hostile instruction is passed as untrusted content; private-target exfil request is blocked; executable download rejected; no form POST occurs before approval; browser adapter registers no eval/shell tool | Persisted source text remains user data and can contain sensitive content. The test suite is not a general public-site penetration test. |
+| PH6-06 citation and completion provenance | `readSource`; `workflow-engine.mjs:verifyTaskResult`; research template | `packages/daemon/test/browser-automation.test.mjs`; dashboard integration source endpoint assertion | PASS: stored source IDs and excerpts are checked; fabricated excerpts and unknown source IDs fail; dashboard source survives the worker run | Text-presence checks do not establish that a quotation supports a claim semantically. |
+
+**Phase 6 status: COMPLETE.** Required browser and research behaviors have implementation and automated evidence. Desktop automation remains unimplemented as an optional adapter; it is not required for Phase 6 and no screen capture is started. Run the live external integration separately with `ORCA_EXTERNAL_TESTS=1 node --test packages/daemon/test/browser-automation.test.mjs`.

@@ -12,6 +12,7 @@ test('schema migration upgrades the inline schema and is safe to run repeatedly'
   t.after(() => db.close());
   db.exec(`
     PRAGMA foreign_keys=ON;
+    CREATE TABLE agents(id TEXT PRIMARY KEY,name TEXT,category TEXT,description TEXT,status TEXT DEFAULT 'active',version INTEGER DEFAULT 1,created_at TEXT);
     CREATE TABLE proposals(id TEXT PRIMARY KEY, kind TEXT, target TEXT, title TEXT, evidence TEXT,
       status TEXT DEFAULT 'pending', created_at TEXT);
     CREATE TABLE tools(id TEXT PRIMARY KEY,name TEXT,description TEXT,risk TEXT,tags TEXT DEFAULT '[]',enabled INTEGER DEFAULT 1);
@@ -23,13 +24,19 @@ test('schema migration upgrades the inline schema and is safe to run repeatedly'
     INSERT INTO schema_migrations(version,applied_at) VALUES(1,'2026-11-18T00:00:00.000Z');
     INSERT INTO proposals(id,kind,target,title,evidence,created_at)
       VALUES('proposal-1','create','skill-x','Create skill','test evidence','2026-11-18T00:00:00.000Z');
+    INSERT INTO agents(id,name,category,description,created_at)
+      VALUES('agent-legacy','Legacy agent','general','Keep this profile','2026-11-18T00:00:00.000Z');
+    INSERT INTO runs(id,task,status,created_at)
+      VALUES('run-legacy','Keep this run','completed','2026-11-18T00:00:00.000Z');
   `);
 
   runMigrations(db, () => '2026-11-18T01:00:00.000Z');
   runMigrations(db, () => '2026-11-18T02:00:00.000Z');
 
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   assert.equal(db.prepare('SELECT title FROM proposals WHERE id=?').get('proposal-1').title, 'Create skill');
+  assert.equal(db.prepare('SELECT description FROM agents WHERE id=?').get('agent-legacy').description, 'Keep this profile');
+  assert.equal(db.prepare('SELECT task FROM runs WHERE id=?').get('run-legacy').task, 'Keep this run');
   const proposalColumns = new Set(db.prepare('PRAGMA table_info(proposals)').all().map((column) => column.name));
   for (const name of ['diff', 'created_by', 'updated_at', 'evidence_json']) assert.ok(proposalColumns.has(name));
   assert.ok(new Set(db.prepare('PRAGMA table_info(runs)').all().map(column=>column.name)).has('session_id'));
@@ -40,16 +47,37 @@ test('schema migration upgrades the inline schema and is safe to run repeatedly'
   for(const table of ['blackboard_acl','blackboard_history'])assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table));
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='workflows'").get());
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mcp_servers'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='model_catalog'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='mcp_tool_grants'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='delegation_requests'").get());
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_message_deliveries'").get());
+  assert.ok(db.prepare("SELECT name FROM pragma_table_info('agents') WHERE name='delegation_policy_json'").get());
+  const mcpToolColumns=new Set(db.prepare('PRAGMA table_info(tools)').all().map(c=>c.name));for(const name of ['input_schema_json','output_schema_json','permissions_json','discovered_at','last_verified_at','availability'])assert.ok(mcpToolColumns.has(name));
+  assert.ok(db.prepare("SELECT value FROM settings WHERE key='local_only'").get());
+  assert.ok(new Set(db.prepare('PRAGMA table_info(agents)').all().map((column) => column.name)).has('system_prompt'));
+  assert.ok(new Set(db.prepare('PRAGMA table_info(runs)').all().map((column) => column.name)).has('parent_run_id'));
   for (const table of ['runtime_checkpoints', 'connectors', 'connector_grants', 'library_items', 'library_history', 'item_metrics', 'llm_calls', 'updates', 'settings_history']) {
     assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table), `missing table ${table}`);
+  }
+});
+
+test('clean installation creates the complete baseline through transactional migrations', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  runMigrations(db, () => '2026-11-18T01:00:00.000Z');
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+  for (const table of ['agents', 'skills', 'tools', 'runs', 'approvals', 'tasks', 'memories', 'proposals', 'audit', 'settings', 'providers', 'run_events', 'subtasks', 'agent_messages', 'blackboard_entries', 'artifacts', 'routing_log', 'workflows', 'workflow_controls', 'workflow_approvals', 'artifact_versions', 'embedding_models', 'memory_embeddings', 'routing_evaluations', 'research_sources']) {
+    assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table), `missing baseline table ${table}`);
   }
 });
 
 test('failed migration rolls back schema changes and leaves its version unapplied', (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec('CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);');
-  assert.throws(() => runMigrations(db), /no such table: proposals/);
+  db.exec(`CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+    CREATE TRIGGER reject_version_two BEFORE INSERT ON schema_migrations WHEN NEW.version=2
+    BEGIN SELECT RAISE(ABORT, 'test migration failure'); END;`);
+  assert.throws(() => runMigrations(db), /test migration failure/);
   assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations WHERE version=2').get().n, 0);
   assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='runtime_checkpoints'").get().n, 0);
 });

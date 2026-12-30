@@ -24,6 +24,7 @@ test('agent runtime handles a scripted read-only tool call',async t=>{
  const provider=new MockProvider([{text:'',toolCalls:[{id:'call1',name:'fs.read',arguments:{path:'note.txt'}}],usage:{input_tokens:5,output_tokens:2}},{text:'The file contains workspace data.',toolCalls:[],usage:{input_tokens:9,output_tokens:6}}]);
  const runtime=new AgentRuntime({db:fakeDb(),provider,workspaceRoot:root,audit:()=>{},route});
  const result=await runtime.run('Read note.txt');assert.equal(result.status,'completed');assert.match(result.text,/workspace data/);assert.equal(result.context.filter(x=>x.kind==='tool').length,1);
+ assert.equal(result.structuredResult.verification.state,'unverified','model self-report is not treated as proof');
  await assert.rejects(runtime.executeBuiltin('fs.read',{path:'note.txt'}),/authorized registry/);
 });
 
@@ -145,7 +146,7 @@ test('tainted dependency context cannot trigger an automatic write',async t=>{
 
 test('workers exchange scoped messages and shared blackboard values through runtime tools',async t=>{
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
- db.exec(`CREATE TABLE agents(id TEXT PRIMARY KEY,name TEXT,system_prompt TEXT,max_steps INTEGER,max_tokens INTEGER,status TEXT);CREATE TABLE agent_messages(id TEXT PRIMARY KEY,run_id TEXT,from_agent TEXT,to_agent TEXT,content TEXT,kind TEXT,created_at TEXT,correlation_id TEXT,expires_at TEXT);CREATE TABLE agent_message_cursors(run_id TEXT,agent_id TEXT,last_rowid INTEGER,updated_at TEXT,PRIMARY KEY(run_id,agent_id));CREATE TABLE blackboard_entries(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,confidence REAL,visibility TEXT,version INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(run_id,key));CREATE TABLE blackboard_acl(run_id TEXT,key TEXT,agent_id TEXT,can_read INTEGER,can_write INTEGER,updated_by TEXT,updated_at TEXT,PRIMARY KEY(run_id,key,agent_id));CREATE TABLE blackboard_history(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,source TEXT,confidence REAL,version INTEGER,created_at TEXT);`);
+ db.exec(`CREATE TABLE agents(id TEXT PRIMARY KEY,name TEXT,system_prompt TEXT,max_steps INTEGER,max_tokens INTEGER,status TEXT);CREATE TABLE agent_messages(id TEXT PRIMARY KEY,run_id TEXT,from_agent TEXT,to_agent TEXT,content TEXT,kind TEXT,created_at TEXT,correlation_id TEXT,expires_at TEXT);CREATE TABLE agent_message_cursors(run_id TEXT,agent_id TEXT,last_rowid INTEGER,updated_at TEXT,PRIMARY KEY(run_id,agent_id));CREATE TABLE agent_message_deliveries(run_id TEXT,agent_id TEXT,message_id TEXT,delivered_at TEXT,acked_at TEXT,PRIMARY KEY(run_id,agent_id,message_id));CREATE TABLE blackboard_entries(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,confidence REAL,visibility TEXT,version INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(run_id,key));CREATE TABLE blackboard_acl(run_id TEXT,key TEXT,agent_id TEXT,can_read INTEGER,can_write INTEGER,updated_by TEXT,updated_at TEXT,PRIMARY KEY(run_id,key,agent_id));CREATE TABLE blackboard_history(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,source TEXT,confidence REAL,version INTEGER,created_at TEXT);`);
  db.prepare('INSERT INTO agents(id,name,system_prompt,max_steps,max_tokens,status) VALUES(?,?,?,?,?,?)').run('coder','Coder','',8,12000,'active');
  db.prepare('INSERT INTO agents(id,name,system_prompt,max_steps,max_tokens,status) VALUES(?,?,?,?,?,?)').run('reviewer','Reviewer','',8,12000,'active');
  db.prepare('INSERT INTO agent_messages(id,run_id,from_agent,to_agent,content,kind,created_at,correlation_id,expires_at) VALUES(?,?,?,?,?,?,?,?,?)').run('incoming','parent-run','reviewer','coder','Please check the API boundary.','request','2026-11-18T00:00:00.000Z','incoming',new Date(Date.now()+60000).toISOString());
@@ -154,6 +155,7 @@ test('workers exchange scoped messages and shared blackboard values through runt
    {id:'board-write',name:'blackboard.write',arguments:{key:'findings',value:'API boundary requires origin validation.',confidence:.9}},
    {id:'message-send',name:'agent.message',arguments:{to_agent:'reviewer',kind:'reply',reply_to:'incoming',content:'I added the origin check to the findings.'}},
    {id:'inbox-read',name:'agent.inbox',arguments:{limit:10}},
+   {id:'inbox-ack',name:'agent.ack',arguments:{message_ids:['incoming']}},
    {id:'board-read',name:'blackboard.read',arguments:{key:'findings'}}
   ],usage:{input_tokens:8,output_tokens:4}},
   {text:'Coordination completed.',toolCalls:[],usage:{input_tokens:4,output_tokens:3}}
@@ -166,9 +168,9 @@ test('workers exchange scoped messages and shared blackboard values through runt
  const messages=db.prepare('SELECT * FROM agent_messages WHERE run_id=? ORDER BY created_at,id').all('parent-run');
  assert.equal(messages.length,2);assert.equal(messages[1].from_agent,'coder');assert.equal(messages[1].to_agent,'reviewer');
  const inboxCall=result.context.find(x=>x.kind==='tool'&&x.tool==='agent.inbox');assert.match(inboxCall.result,/Please check the API boundary/);
- const inboxAgain=await executeTool(runtime,'agent.inbox',{limit:10},{runId:'parent-run',agentId:'coder'});assert.deepEqual(inboxAgain,[],'read cursor prevents duplicate delivery');
+ const inboxAgain=await executeTool(runtime,'agent.inbox',{limit:10},{runId:'parent-run',agentId:'coder'});assert.deepEqual(inboxAgain,[],'acknowledged messages are not redelivered');
  const waitingInbox=executeTool(runtime,'agent.inbox',{limit:10,wait_ms:1000},{runId:'parent-run',agentId:'coder'});setTimeout(()=>db.prepare('INSERT INTO agent_messages(id,run_id,from_agent,to_agent,content,kind,created_at,correlation_id) VALUES(?,?,?,?,?,?,?,?)').run('follow-up','parent-run','reviewer','coder','The request is resolved.','reply',new Date().toISOString(),'incoming'),100);const delivered=await waitingInbox;assert.equal(delivered.length,1);assert.equal(delivered[0].id,'follow-up');assert.equal(delivered[0].correlation_id,'incoming');
- assert.deepEqual(await executeTool(runtime,'agent.inbox',{limit:10},{runId:'parent-run',agentId:'coder'}),[],'delivered messages remain acknowledged across inbox reads');
+ const followUpAgain=await executeTool(runtime,'agent.inbox',{limit:10},{runId:'parent-run',agentId:'coder'});assert.equal(followUpAgain[0].id,'follow-up','unacknowledged messages are redelivered for restart-safe at-least-once delivery');await executeTool(runtime,'agent.ack',{message_ids:['follow-up']},{runId:'parent-run',agentId:'coder'});assert.deepEqual(await executeTool(runtime,'agent.inbox',{limit:10},{runId:'parent-run',agentId:'coder'}),[],'acknowledged delivery is deduplicated');
  const boardCall=result.context.find(x=>x.kind==='tool'&&x.tool==='blackboard.read');assert.match(boardCall.result,/API boundary requires origin validation/);
  assert.ok(events.some(([,name,payload])=>name==='agent.message'&&payload.to_agent==='reviewer'));
  assert.ok(events.some(([,name,payload])=>name==='blackboard.updated'&&payload.version===1));
@@ -185,6 +187,15 @@ test('blackboard enforces assigned-task scope and key ACLs with provenance histo
  await executeTool(runtime,'blackboard.write',{key:'task:frontend:findings',value:'implementation notes'},{runId:'scope-run',agentId:'coder',assignedTaskKey:'frontend'});
  const rows=db.prepare('SELECT key,source,version FROM blackboard_history WHERE run_id=? ORDER BY rowid').all('scope-run').map(row=>({...row}));assert.deepEqual(rows,[{key:'task:frontend:findings',source:'runtime',version:1}]);
  await assert.rejects(()=>executeTool(runtime,'blackboard.write',{key:'task:backend:other',value:'outside scope'},{runId:'scope-run',agentId:'coder',assignedTaskKey:'frontend'}),/assigned-task scope/);
+});
+
+test('blackboard compare-and-set rejects stale versions instead of overwriting evidence',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec(`CREATE TABLE blackboard_entries(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,confidence REAL,visibility TEXT,version INTEGER,created_at TEXT,updated_at TEXT,UNIQUE(run_id,key));CREATE TABLE blackboard_acl(run_id TEXT,key TEXT,agent_id TEXT,can_read INTEGER,can_write INTEGER,updated_by TEXT,updated_at TEXT,PRIMARY KEY(run_id,key,agent_id));CREATE TABLE blackboard_history(id TEXT PRIMARY KEY,run_id TEXT,key TEXT,value TEXT,author_agent TEXT,source TEXT,confidence REAL,version INTEGER,created_at TEXT);`);
+ const runtime=new AgentRuntime({db,provider:new MockProvider(),workspaceRoot:process.cwd(),audit:()=>{},route});
+ const first=await executeTool(runtime,'blackboard.write',{key:'task:coder:claim',value:'claim one'},{runId:'cas-run',agentId:'coder',assignedTaskKey:'coder'});assert.equal(first.version,1);
+ const second=await executeTool(runtime,'blackboard.write',{key:'task:coder:claim',value:'claim two',expected_version:1},{runId:'cas-run',agentId:'coder',assignedTaskKey:'coder'});assert.equal(second.version,2);
+ await assert.rejects(()=>executeTool(runtime,'blackboard.write',{key:'task:coder:claim',value:'stale overwrite',expected_version:1},{runId:'cas-run',agentId:'coder',assignedTaskKey:'coder'}),/conflict/);
+ assert.equal(db.prepare('SELECT version FROM blackboard_entries WHERE run_id=? AND key=?').get('cas-run','task:coder:claim').version,2);
 });
 
 test('parallel workers share a hard token reservation budget',async()=>{
